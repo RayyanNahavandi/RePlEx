@@ -6,7 +6,11 @@ RePlEx grades SWE-bench predictions with the official `swebench` harness rather 
 
 - Python 3.9 or newer with the `swebench` package (`pip install swebench`).
 - Docker, running, with at least 120 GB free disk, 16 GB RAM and 8 CPUs.
-- An `x86_64` machine. `arm64` is experimental in the harness, so Apple Silicon is not a supported target for real runs. Run grading on a cloud Linux x86 box.
+- An `x86_64` machine, or an Apple Silicon Mac with Rosetta (`softwareupdate --install-rosetta`) and Rosetta turned on in Docker Desktop.
+
+On Apple Silicon, the harness asks Docker Hub for arm64 images, but SWE-bench publishes only x86_64 ones, so every instance errors. `scripts/gate-a3.ts` pulls each image for `linux/amd64` before grading, and the tests then run under emulation. A gold check of 4 Verified instances on an M-series Mac (2026-12-30, swebench 5.0.2) took about 30 seconds an instance once the images were pulled, and our grades matched the harness's on all 4. Each image is about 4 GB.
+
+Some instances depend on the network. `psf__requests-2317` calls the live httpbin.org and failed with its gold patch on SSL and rate-limit errors. Calibration drops instances like that.
 
 RePlEx itself (Node, zero runtime deps) never imports `swebench`. Only the grading step touches it, and only through the command `evaluate` runs.
 
@@ -40,7 +44,7 @@ The harness writes a per-instance `report.json` under its run log directory. `la
 
 ## Running the experiment
 
-`scripts/gate-a3.ts` wires ingestion, prediction, grading and the A3 verdict, pre-registered in `docs/decisions/2026-12-11-pipeline-experiment-spec.md`. It needs the Python harness, Docker, credit, and an x86 box, so run it on a cloud Linux host, not a Mac.
+`scripts/gate-a3.ts` wires ingestion, prediction, grading and the A3 verdict, pre-registered in `docs/decisions/2026-12-11-pipeline-experiment-spec.md`. It needs the Python harness, Docker and credit. It runs on an x86 host or an Apple Silicon Mac (see above).
 
 Calibrate first (baseline only, keep instances whose baseline pass rate sits in the 20 to 80 percent band):
 

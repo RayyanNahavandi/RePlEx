@@ -22,6 +22,8 @@ export interface A3RunOptions {
   budgetUsd: number;
   datasetName: string;
   harnessCommand?: string[];
+  // Pull images for this platform before grading. Set on arm64 hosts, see EvaluateOptions.prePull.
+  pullPlatform?: string;
   repoSource?: (inst: A3Instance) => string;
   maxTurns?: number;
   timeoutMs?: number;
@@ -119,7 +121,9 @@ export async function runA3(o: A3RunOptions) {
       if (withPatch.length) {
         const predictionsPath = join(o.outDir, "predictions", `${runId}.jsonl`);
         writePredictions(predictionsPath, withPatch.map((p) => p.prediction));
-        run = evaluate({ predictionsPath, runId, datasetName: o.datasetName, command: o.harnessCommand, cwd: o.outDir });
+        const prePull = o.pullPlatform ? { instanceIds: withPatch.map((p) => p.inst.instanceId), platform: o.pullPlatform } : undefined;
+        run = evaluate({ predictionsPath, runId, datasetName: o.datasetName, command: o.harnessCommand, cwd: o.outDir, prePull });
+        if (run.pullErrors.length) log(`${runId}: couldn't pull images for ${run.pullErrors.join(", ")}`);
         if (!run.ok) log(`${runId}: harness exit ${run.status}. ${run.stderr.slice(0, 200)}`);
       }
       for (const p of ps) {

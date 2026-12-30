@@ -1,7 +1,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { evaluate, gradeRun } from "../../lab/swebench/evaluate.ts";
+import { readFileSync } from "node:fs";
+import { evaluate, gradeRun, imageName } from "../../lab/swebench/evaluate.ts";
 import { writePredictions } from "../../lab/swebench/predict.ts";
 import type { RepoTargets } from "../../lab/grade-repo.ts";
 import { tempDir, writeTree, remove } from "./helpers.ts";
@@ -75,4 +76,39 @@ test("evaluate reports a non-zero exit from the harness", () => {
   const run = evaluate({ command: ["node", failPath], predictionsPath: predsPath, runId: "run2", datasetName: "local", cwd, maxWorkers: 1 });
   assert.equal(run.ok, false);
   assert.equal(run.status, 3);
+});
+
+test("imageName matches the harness's Docker Hub names", () => {
+  assert.equal(imageName("psf__requests-2317"), "swebench/sweb.eval.x86_64.psf_1776_requests-2317:latest");
+  assert.equal(imageName("pytest-dev__pytest-7432"), "swebench/sweb.eval.x86_64.pytest-dev_1776_pytest-7432:latest");
+});
+
+// A fake `docker`: `image inspect` finds every image except "absent" ones, and `pull` fails for "broken" ones.
+// Each call is logged so the test can see what ran.
+const FAKE_DOCKER = `
+import { appendFileSync } from "node:fs";
+const args = process.argv.slice(2);
+appendFileSync(process.env.DOCKER_LOG, args.join(" ") + "\\n");
+const image = args[args.length - 1];
+if (args[0] === "image") process.exit(image.includes("absent") || image.includes("broken") ? 1 : 0);
+process.exit(image.includes("broken") ? 1 : 0);
+`;
+
+test("evaluate pulls missing images for the requested platform before grading", () => {
+  const docker = writeTree(join(root, "docker"), { "docker.mjs": FAKE_DOCKER });
+  const dockerLog = join(root, "docker.log");
+  process.env.DOCKER_LOG = dockerLog;
+  const run = evaluate({
+    command: ["node", fakePath], predictionsPath: predsPath, runId: "run3", datasetName: "local", cwd, maxWorkers: 1,
+    prePull: { instanceIds: ["acme__good-1", "acme__absent-3", "acme__broken-4"], platform: "linux/amd64", docker: ["node", join(docker, "docker.mjs")] }
+  });
+  delete process.env.DOCKER_LOG;
+  const calls = readFileSync(dockerLog, "utf8").trim().split("\n");
+  const pulls = calls.filter((c) => c.startsWith("pull"));
+  assert.deepEqual(pulls, [
+    "pull --platform linux/amd64 swebench/sweb.eval.x86_64.acme_1776_absent-3:latest",
+    "pull --platform linux/amd64 swebench/sweb.eval.x86_64.acme_1776_broken-4:latest"
+  ]);
+  assert.deepEqual(run.pullErrors, ["acme__broken-4"]);
+  assert.equal(run.ok, true, run.stderr);
 });
