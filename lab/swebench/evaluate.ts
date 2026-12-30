@@ -17,6 +17,9 @@ export interface EvaluateOptions {
   logsDir?: string;
   extraArgs?: string[];
   timeoutMs?: number;
+  // The harness pulls images for the host's platform, and Docker Hub only has x86_64 ones, so on an
+  // arm64 Mac every instance errors. Pulling them for linux/amd64 first lets them run under emulation.
+  prePull?: { instanceIds: string[]; platform: string; docker?: string[] };
 }
 
 export interface EvalRun {
@@ -26,6 +29,21 @@ export interface EvalRun {
   stderr: string;
   runRoot: string;
   cwd: string;
+  pullErrors: string[];
+}
+
+// The harness's image name for an instance on Docker Hub.
+export function imageName(instanceId: string): string {
+  return `swebench/sweb.eval.x86_64.${instanceId.replace("__", "_1776_")}:latest`.toLowerCase();
+}
+
+function pullMissing(o: NonNullable<EvaluateOptions["prePull"]>): string[] {
+  const [bin, ...pre] = o.docker ?? ["docker"];
+  const run = (args: string[]) => spawnSync(bin, [...pre, ...args], { stdio: "ignore", timeout: 3_600_000 }).status === 0;
+  return o.instanceIds.filter((id) => {
+    const image = imageName(id);
+    return !run(["image", "inspect", image]) && !run(["pull", "--platform", o.platform, image]);
+  });
 }
 
 export function evaluate(opts: EvaluateOptions): EvalRun {
@@ -39,9 +57,10 @@ export function evaluate(opts: EvaluateOptions): EvalRun {
     "--max_workers", String(opts.maxWorkers ?? 4),
     ...(opts.extraArgs ?? [])
   ];
+  const pullErrors = opts.prePull ? pullMissing(opts.prePull) : [];
   const r = spawnSync(command[0], args, { cwd, encoding: "utf8", timeout: opts.timeoutMs ?? 3_600_000 });
   const runRoot = join(cwd, opts.logsDir ?? "logs", opts.runId);
-  return { ok: r.status === 0, status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", runRoot, cwd };
+  return { ok: r.status === 0, status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", runRoot, cwd, pullErrors };
 }
 
 // Turn a finished run into a grade per instance, by locating and parsing each report.json.

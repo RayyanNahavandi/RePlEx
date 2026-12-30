@@ -89,7 +89,7 @@ if (!o["analyze-only"]) {
   console.log(`${instances.length} instances x ${streams.length} streams on ${o.model}, $${Number(o.budget).toFixed(2)} cap split across streams`);
   const r = await runA3({
     instances, streams, conditionsFor, adapter, model: o.model!, outDir: out, budgetUsd: Number(o.budget),
-    datasetName: dataset, log: (line) => console.log(line)
+    datasetName: dataset, pullPlatform: process.arch === "arm64" ? "linux/amd64" : undefined, log: (line) => console.log(line)
   });
   console.log(`Spent $${r.spentUsd.toFixed(2)}. ${r.records.length} graded, ${r.infra.length} infra failures.${r.stoppedStreams.length ? ` Capped: ${r.stoppedStreams.join(", ")}.` : ""}`);
   if (r.creditStop) { console.log("Stopped early on a credit or rate limit error. The report below covers what finished."); }
