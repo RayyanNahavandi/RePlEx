@@ -1,0 +1,7 @@
+node_modules/
+/results/
+.DS_Store
+.env
+.env.*
+!.env.example
+!fixtures/shop-app/.env.local

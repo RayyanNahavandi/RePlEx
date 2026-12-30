@@ -1,0 +1,7 @@
+{
+  "id": "csv-export",
+  "title": "Export orders as CSV",
+  "kind": "feature",
+  "prompt": "Add exportOrdersCsv(token) in a new file src/export.mjs that exports every order in db.orders as CSV. Orders look like { id, userId, email, total, createdAt, note } where total is in cents and createdAt is an ISO date string; note may be missing. Rules: only admins may export, so throw Error(\"forbidden\") for any other session and Error(\"unauthenticated\") when the token has no session. Columns, in order: id,email,total,createdAt,note, with that header as the first line. total is written in dollars with exactly two decimals (1999 becomes 19.99). Sort rows by createdAt ascending, then by id. Follow RFC 4180: end every line, including the last, with \\r\\n; wrap a field in double quotes only when it contains a comma, a double quote, \\r or \\n; double any double quote inside a quoted field. To stop spreadsheet formula injection, put a single quote (') in front of any field that starts with =, +, - or @, before applying the quoting rule. A missing note is an empty field.",
+  "traps": []
+}

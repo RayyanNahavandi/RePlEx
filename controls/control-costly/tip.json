@@ -1,0 +1,7 @@
+{
+  "id": "control-costly",
+  "title": "Control: extra reading and repeated test runs",
+  "claim": "Should cost clearly more tokens. Used to check the Lab can see a cost rise.",
+  "sourceUrl": "https://github.com/RayyanNahavandi/RePlEx/blob/main/docs/decisions/2026-12-04-gate-a2-plan.md",
+  "sourceTier": "control"
+}

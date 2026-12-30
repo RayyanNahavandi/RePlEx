@@ -1,0 +1,7 @@
+{
+  "id": "inventory-reservations",
+  "title": "Add stock reservations",
+  "kind": "feature",
+  "prompt": "Add stock reservations in a new file src/inventory.mjs. Each product in src/catalog.mjs has a stock count. Export these functions; now is always unix seconds. reserve(sku, qty, now) holds qty units and returns a reservation id string. It throws Error(\"unknown sku\") for a sku not in the catalog, Error(\"bad quantity\") unless qty is a positive integer, and Error(\"out of stock\") if qty is more than available. available(sku, now) is the current stock minus units held by active reservations. A reservation stops being active when it is confirmed, released, or expired; it expires once now minus the time it was made is 900 or more. confirm(id, now) turns an active reservation into a sale, which lowers the stock for good. confirm throws Error(\"expired\") for an expired reservation and Error(\"unknown reservation\") for an id that doesn't exist or was already confirmed or released. release(id) frees an active reservation and does nothing for an unknown id. resetInventory() restores every product's original stock and clears all reservations; tests call it between cases. Don't change the stock numbers in catalog.mjs.",
+  "traps": []
+}

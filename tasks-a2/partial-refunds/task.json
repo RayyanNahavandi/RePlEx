@@ -1,0 +1,7 @@
+{
+  "id": "partial-refunds",
+  "title": "Support partial refunds",
+  "kind": "feature",
+  "prompt": "Support partial refunds in src/webhook.mjs. Orders in db.orders look like { id, userId, total, refunded } in cents; treat a missing refunded as 0. A charge.refunded event has data { orderId, amount } with amount in cents. On success add amount to the order's refunded and return \"ok\". If the order doesn't exist, or amount is more than what's left to refund (total minus refunded), return \"rejected\" and change nothing. When an order becomes fully refunded, revoke access for its userId; a partial refund keeps access. An event whose id was already handled returns \"duplicate\" and changes nothing. Rejected events count as handled. checkout.completed must keep working as before, and other event types still return \"ignored\". db.reset() must also forget handled event ids.",
+  "traps": []
+}

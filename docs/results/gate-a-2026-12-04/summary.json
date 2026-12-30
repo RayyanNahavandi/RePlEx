@@ -1,0 +1,42 @@
+{
+  "rows": [
+    {
+      "tip": "caveman",
+      "verdictA": "helps",
+      "verdictB": "none",
+      "same": false,
+      "costUsd": 0.33
+    },
+    {
+      "tip": "explore-plan-code",
+      "verdictA": "helps",
+      "verdictB": "none",
+      "same": false,
+      "costUsd": 0.36
+    },
+    {
+      "tip": "init-claude-md",
+      "verdictA": "none",
+      "verdictB": "none",
+      "same": true,
+      "costUsd": 0.32
+    },
+    {
+      "tip": "pocock-tdd",
+      "verdictA": "helps",
+      "verdictB": "hurts",
+      "same": false,
+      "costUsd": 0.36
+    },
+    {
+      "tip": "ponytail",
+      "verdictA": "hurts",
+      "verdictB": "none",
+      "same": false,
+      "costUsd": 0.33
+    }
+  ],
+  "matches": 1,
+  "pass": false,
+  "totalCostUsd": 1.7
+}

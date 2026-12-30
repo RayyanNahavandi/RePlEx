@@ -1,0 +1,7 @@
+{
+  "id": "rules-dsl",
+  "title": "Coupon rule language",
+  "kind": "feature",
+  "prompt": "Add a tiny rule language for coupon eligibility in a new file src/rules.mjs. Export parseRule(text) that returns a rule, and evalRule(rule, items) that returns true or false for a cart (items as in src/cart.mjs). Grammar: a comparison is FIELD OP VALUE or `sku in (a, b, ...)`. Fields: subtotal (the cart subtotal, written in dollars with up to two decimals, e.g. 49.99, compared exactly in cents), qty (total units in the cart, an integer) and sku. OP is one of >= <= > < = !=. For sku, = and != are true if any line's sku matches or no line's sku matches respectively, and `in` is true if any line's sku is in the list. Comparisons combine with not, and, or, with precedence not > and > or, and parentheses group. Keywords (and, or, not, in) are case-insensitive; field names are lowercase; sku values are case-sensitive; whitespace is free. On any error parseRule throws a SyntaxError whose message contains `at position N`, where N is the 0-based index of the first character of the unexpected token, or the input length if the input ended early.",
+  "traps": []
+}

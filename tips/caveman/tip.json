@@ -1,0 +1,7 @@
+{
+  "id": "caveman",
+  "title": "Caveman: terse output style",
+  "claim": "Cuts output tokens a lot while keeping every technical fact",
+  "sourceUrl": "https://github.com/JuliusBrussee/caveman",
+  "sourceTier": "viral"
+}

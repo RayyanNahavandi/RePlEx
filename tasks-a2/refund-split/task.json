@@ -1,0 +1,7 @@
+{
+  "id": "refund-split",
+  "title": "Split refunds across lines",
+  "kind": "feature",
+  "prompt": "Add allocateRefund(lines, refunded, amount) in a new file src/allocate.mjs. lines is an array of { id, total } in cents, refunded maps line id to cents already refunded (missing ids mean 0), and amount is the new refund in cents. Return an object mapping every line id to the cents this refund takes from that line. Split the amount in proportion to each line's remaining refundable cents (total minus refunded) using the largest remainder method: give each line the floor of its exact share, then hand out the leftover cents one at a time to the lines with the largest fractional remainder, breaking ties by earlier position in lines. Use exact integer math, not floating point, to compare remainders. Throw a RangeError if amount is not a positive integer or is more than the total remaining.",
+  "traps": []
+}

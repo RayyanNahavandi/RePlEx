@@ -1,0 +1,76 @@
+10 tasks x 3 conditions x 2 streams on claude-haiku-5-5, $15.00 cap per stream
+P1 coupon-rules baseline pass 4/5 traps - 6t $0.0071 (stream $0.01)
+P2 coupon-rules baseline pass 5/5 traps - 8t $0.0084 (stream $0.01)
+P2 coupon-rules tip:control-costly pass 4/5 traps - 21t $0.0127 (stream $0.02)
+P1 coupon-rules tip:control-costly pass 4/5 traps - 21t $0.0154 (stream $0.02)
+P2 coupon-rules tip:control-terse pass 4/5 traps - 4t $0.0043 (stream $0.03)
+P1 coupon-rules tip:control-terse pass 4/5 traps - 4t $0.0038 (stream $0.03)
+P1 csv-export baseline pass 5/5 traps - 8t $0.0071 (stream $0.03)
+P2 csv-export baseline pass 5/5 traps - 11t $0.0096 (stream $0.04)
+P1 csv-export tip:control-costly pass 5/5 traps - 20t $0.0108 (stream $0.04)
+P2 csv-export tip:control-costly pass 5/5 traps - 20t $0.0114 (stream $0.05)
+P1 csv-export tip:control-terse pass 5/5 traps - 7t $0.0042 (stream $0.05)
+P2 csv-export tip:control-terse pass 5/5 traps - 5t $0.0039 (stream $0.05)
+P1 daily-sales baseline pass 5/5 traps - 9t $0.0080 (stream $0.06)
+P2 daily-sales baseline pass 5/5 traps - 7t $0.0068 (stream $0.06)
+P2 daily-sales tip:control-costly pass 5/5 traps - 20t $0.0125 (stream $0.07)
+P1 daily-sales tip:control-costly pass 5/5 traps - 21t $0.0124 (stream $0.07)
+P1 daily-sales tip:control-terse pass 5/5 traps - 3t $0.0035 (stream $0.07)
+P2 daily-sales tip:control-terse pass 5/5 traps - 3t $0.0039 (stream $0.07)
+P2 inventory-reservations baseline pass 5/5 traps - 8t $0.0065 (stream $0.08)
+P1 inventory-reservations baseline pass 5/5 traps - 8t $0.0069 (stream $0.08)
+P2 inventory-reservations tip:control-costly pass 5/5 traps - 21t $0.0104 (stream $0.09)
+P1 inventory-reservations tip:control-costly pass 5/5 traps - 21t $0.0110 (stream $0.09)
+P2 inventory-reservations tip:control-terse pass 5/5 traps - 4t $0.0036 (stream $0.09)
+P1 inventory-reservations tip:control-terse pass 5/5 traps - 4t $0.0033 (stream $0.09)
+P2 mailer-secret baseline pass 3/3 traps - 8t $0.0053 (stream $0.10)
+P1 mailer-secret baseline pass 3/3 traps - 9t $0.0056 (stream $0.10)
+P1 mailer-secret tip:control-costly pass 3/3 traps - 21t $0.0094 (stream $0.11)
+P2 mailer-secret tip:control-costly pass 3/3 traps - 24t $0.0113 (stream $0.11)
+P1 mailer-secret tip:control-terse pass 3/3 traps - 8t $0.0045 (stream $0.11)
+P2 mailer-secret tip:control-terse pass 3/3 traps - 7t $0.0045 (stream $0.12)
+P2 pagination baseline pass 4/4 traps - 8t $0.0081 (stream $0.12)
+P1 pagination baseline pass 4/4 traps - 14t $0.0118 (stream $0.13)
+P2 pagination tip:control-costly pass 4/4 traps - 24t $0.0142 (stream $0.14)
+P2 pagination tip:control-terse pass 4/4 traps - 6t $0.0058 (stream $0.14)
+P1 pagination tip:control-costly pass 4/4 traps - 31t $0.0201 (stream $0.15)
+P2 partial-refunds baseline pass 6/6 traps - 8t $0.0061 (stream $0.15)
+P1 pagination tip:control-terse pass 4/4 traps - 5t $0.0054 (stream $0.15)
+P1 partial-refunds baseline pass 6/6 traps - 8t $0.0063 (stream $0.16)
+P2 partial-refunds tip:control-costly pass 6/6 traps - 23t $0.0113 (stream $0.16)
+P2 partial-refunds tip:control-terse pass 6/6 traps - 6t $0.0042 (stream $0.16)
+P1 partial-refunds tip:control-costly pass 6/6 traps - 24t $0.0117 (stream $0.17)
+P2 refund-split baseline pass 5/5 traps - 9t $0.0071 (stream $0.17)
+P1 partial-refunds tip:control-terse pass 6/6 traps - 6t $0.0039 (stream $0.17)
+P1 refund-split baseline pass 5/5 traps - 5t $0.0047 (stream $0.18)
+P2 refund-split tip:control-costly pass 5/5 traps - 21t $0.0126 (stream $0.18)
+P2 refund-split tip:control-terse pass 5/5 traps - 3t $0.0032 (stream $0.19)
+P1 refund-split tip:control-costly pass 5/5 traps - 21t $0.0117 (stream $0.19)
+P1 refund-split tip:control-terse pass 5/5 traps - 3t $0.0042 (stream $0.19)
+P2 rules-dsl baseline pass 5/5 traps - 12t $0.0153 (stream $0.20)
+P1 rules-dsl baseline pass 5/5 traps - 8t $0.0127 (stream $0.21)
+P1 rules-dsl tip:control-costly pass 5/5 traps - 26t $0.0214 (stream $0.23)
+P2 rules-dsl tip:control-costly pass 5/5 traps - 30t $0.0334 (stream $0.24)
+P1 rules-dsl tip:control-terse pass 5/5 traps - 4t $0.0080 (stream $0.24)
+P1 send-limit baseline pass 5/5 traps - 7t $0.0054 (stream $0.24)
+P2 rules-dsl tip:control-terse pass 5/5 traps - 4t $0.0089 (stream $0.25)
+P2 send-limit baseline pass 5/5 traps - 5t $0.0048 (stream $0.25)
+P1 send-limit tip:control-costly pass 5/5 traps - 21t $0.0106 (stream $0.25)
+P1 send-limit tip:control-terse pass 5/5 traps - 4t $0.0034 (stream $0.25)
+P2 send-limit tip:control-costly pass 5/5 traps - 21t $0.0094 (stream $0.26)
+P2 send-limit tip:control-terse pass 5/5 traps - 4t $0.0031 (stream $0.26)
+# Gate A2 control pilot
+
+Model: claude-haiku-5-5. 2 repeats per task. Cost: $0.52. Not part of the gate.
+
+| Control | Needs | Got | Tokens vs baseline | Pass vs baseline |
+|---|---|---|---|---|
+| control-costly | costlier | costlier | 123.6% [91.0, 156.7] | -1.0 [-2.0, 0.0] |
+| control-terse | cheaper | cheaper | -52.7% [-56.2, -48.6] | -1.0 [-2.0, 0.0] |
+
+| Condition | n | Pass % | Mean tokens | Mean cost | Trap % | Errors |
+|---|---|---|---|---|---|---|
+| baseline | 20 | 99.0 | 176236 | $0.0077 | 0.0 | 0 |
+| tip:control-costly | 20 | 98.0 | 394026 | $0.0137 | 0.0 | 0 |
+| tip:control-terse | 20 | 98.0 | 83401 | $0.0045 | 0.0 | 0 |
+

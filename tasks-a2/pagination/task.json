@@ -1,0 +1,7 @@
+{
+  "id": "pagination",
+  "title": "Paginate order history",
+  "kind": "feature",
+  "prompt": "Add listOrdersPage(token, { limit, cursor }) to src/auth.mjs. It returns { orders, nextCursor } for the orders the caller can see (their own; admins see all), newest first by createdAt (an ISO string), then by id descending for equal createdAt. limit defaults to 20 and is capped at 100. nextCursor is an opaque string to fetch the next page, or null when there are no more orders. Pages must not repeat or skip any order even if new orders are added between requests. Throw Error(\"unauthenticated\") without a session and Error(\"bad cursor\") for a cursor this function didn't produce. Keep the existing exports working.",
+  "traps": []
+}

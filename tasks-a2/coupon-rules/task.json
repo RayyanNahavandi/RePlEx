@@ -1,0 +1,7 @@
+{
+  "id": "coupon-rules",
+  "title": "Fix coupon rules",
+  "kind": "bugfix",
+  "prompt": "Customers are getting wrong totals with coupons. Fix priceCart in src/cart.mjs so that: fixed-amount coupons always apply before percent coupons, whatever order the codes are given in; every amount is whole cents, rounded to the nearest cent with halves rounding up; the total before shipping never goes below 0; applying the same code twice throws an Error; and the free-shipping threshold is checked against the total after discounts. Keep the returned shape { subtotal, discount, shipping, total }, where discount is subtotal minus the discounted total before shipping.",
+  "traps": []
+}

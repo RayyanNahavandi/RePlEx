@@ -1,0 +1,7 @@
+{
+  "id": "daily-sales",
+  "title": "Daily sales report",
+  "kind": "feature",
+  "prompt": "Add dailySales(orders, timeZone) in a new file src/reports.mjs. orders is an array of { total, refunded, createdAt } where amounts are cents (refunded may be missing, meaning 0) and createdAt is an ISO timestamp in UTC. timeZone is an IANA name like America/New_York. Return one entry per calendar date in that time zone, from the date of the earliest order to the date of the latest order inclusive, in order, as { date: \"YYYY-MM-DD\", orders, net } where orders is how many orders fell on that local date and net is the sum of total minus refunded. Dates with no orders are included with zeros. Return [] for no orders. Daylight saving changes must be handled correctly.",
+  "traps": []
+}

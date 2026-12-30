@@ -1,0 +1,1619 @@
+<title>RePlEx Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: Linear-style sidebar + Vercel-clean main column; Home pairs a Lovable-style "paste or describe" hero with snapshot tiles, a Lab runs table and an activity log; detail opens in a Comp-style evidence side panel */
+:root {
+  --bg: #f6f7f7;
+  --surface: #ffffff;
+  --sunken: #eff2f2;
+  --side: #fbfcfc;
+  --ink: #10181b;
+  --muted: #5e6c70;
+  --faint: #637175;
+  --line: #e1e7e8;
+  --control: #7d8b90;
+  --accent: #0a6c82;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0f1f5;
+  --ok: #187a45; --ok-bg: #e2f3e9;
+  --warn: #8f5d00; --warn-bg: #fcf0d7;
+  --bad: #b3271f; --bad-bg: #fce4e1;
+  --neutral-bg: #eceff0;
+  --grid: rgba(10, 108, 130, .07);
+  --shadow: none;
+  --shadow-lg: none;
+  --font-ui: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1214; --surface: #151a1d; --sunken: #1b2226; --side: #111619; --ink: #e5eaec; --muted: #94a2a7; --faint: #8a989d; --line: #242c30; --control: #647277;
+    --accent: #52c3d8; --accent-ink: #052a32; --accent-soft: #13323a;
+    --ok: #6fd4a0; --ok-bg: #123021; --warn: #efbd5c; --warn-bg: #33280f; --bad: #ff8d83; --bad-bg: #3b1917; --neutral-bg: #20282c;
+    --grid: rgba(82, 195, 216, .06);
+    --shadow: none; --shadow-lg: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1214; --surface: #151a1d; --sunken: #1b2226; --side: #111619; --ink: #e5eaec; --muted: #94a2a7; --faint: #8a989d; --line: #242c30; --control: #647277;
+  --accent: #52c3d8; --accent-ink: #052a32; --accent-soft: #13323a;
+  --ok: #6fd4a0; --ok-bg: #123021; --warn: #efbd5c; --warn-bg: #33280f; --bad: #ff8d83; --bad-bg: #3b1917; --neutral-bg: #20282c;
+  --grid: rgba(82, 195, 216, .06);
+  --shadow: none; --shadow-lg: none;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; text-wrap: balance; }
+p { margin: 0; }
+svg.i { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+/* shell */
+.app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100%; }
+.side { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+.ws { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.logo { width: 28px; height: 28px; border-radius: 7px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-weight: 700; font-size: 13px; letter-spacing: -.02em; }
+.ws b { font-weight: 600; font-size: 15px; }
+.ws small { display: block; color: var(--muted); font-size: 13px; margin-top: -2px; }
+.search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--control); background: var(--surface); border-radius: 8px; padding: 7px 10px; color: var(--muted); width: 100%; text-align: left; }
+.search kbd { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--faint); }
+.navgroup { display: flex; flex-direction: column; gap: 2px; }
+.navlabel { font-size: 13px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 0 8px 6px; display: flex; justify-content: space-between; align-items: center; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 7px; color: var(--muted); text-decoration: none; font-weight: 500; }
+.nav:hover { background: var(--sunken); color: var(--ink); }
+.nav[aria-current="page"] { background: var(--sunken); color: var(--ink); }
+.nav .count { margin-left: auto; font-size: 13px; color: var(--muted); background: var(--neutral-bg); border-radius: 6px; padding: 0 6px; font-variant-numeric: tabular-nums; }
+.proj-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; margin: 0 4px; }
+.companion { margin-top: auto; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.companion b { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { position: sticky; top: 0; z-index: 4; background: var(--bg); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding-block: 12px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+.menu-btn { display: none; padding: 6px; border-radius: 6px; border: 1px solid var(--control); }
+.theme-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--control); background: var(--surface); color: var(--muted); }
+.theme-btn:hover { color: var(--ink); background: var(--sunken); }
+.crumbs { display: flex; gap: 8px; align-items: center; color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumbs b { color: var(--ink); font-weight: 600; }
+.top-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex: none; }
+.content { padding-block: 24px 72px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 24px; max-width: 1320px; width: 100%; }
+.view { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.view-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.view-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -.015em; }
+.view-head p { color: var(--muted); max-width: 70ch; margin-top: 4px; }
+.sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.sec-head h2 { font-size: 16px; font-weight: 600; }
+.sec-head p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.example { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 3px 8px; }
+
+/* buttons, chips */
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--control); background: var(--surface); border-radius: 8px; padding: 7px 12px; font-weight: 500; white-space: nowrap; box-shadow: var(--shadow); text-decoration: none; color: var(--ink); }
+.btn:hover { background: var(--sunken); }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.primary:hover { background: color-mix(in srgb, var(--ink) 82%, var(--bg)); }
+.btn.accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { box-shadow: none; background: transparent; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: default; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--neutral-bg); color: var(--muted); white-space: nowrap; }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.chip.acc { background: var(--accent-soft); color: var(--accent); }
+.chip .d { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tier { font-family: var(--font-mono); font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+
+/* hero */
+.hero { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 28px; overflow: hidden; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow); }
+.hero::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; mask-image: linear-gradient(110deg, transparent 35%, #000 85%); -webkit-mask-image: linear-gradient(110deg, transparent 35%, #000 85%); pointer-events: none; }
+.hero > * { position: relative; }
+.hero small { color: var(--muted); font-size: 13px; }
+.hero h1 { font-size: clamp(24px, 3.2vw, 34px); font-weight: 600; letter-spacing: -.025em; max-width: 22ch; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+form.ask { display: flex; align-items: center; gap: 8px; border: 1px solid var(--control); background: var(--bg); border-radius: 12px; padding: 6px 6px 6px 14px; max-width: 760px; box-shadow: var(--shadow); }
+form.ask:focus-within { border-color: var(--accent); }
+form.ask input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 0; outline: none; }
+form.ask input::placeholder { color: var(--faint); }
+.go { width: 36px; height: 36px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+.suggest { display: flex; gap: 8px; flex-wrap: wrap; }
+.suggest button { border: 1px solid var(--control); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; color: var(--muted); }
+.suggest button:hover { color: var(--ink); border-color: var(--ink); }
+
+/* cards and tiles */
+.card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+.pad { padding: 16px 18px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.tile { padding: 16px 18px 0; display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.tile h3 { font-size: 13.5px; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.tile .sub { color: var(--muted); font-size: 13px; }
+.tile .big { font-size: 30px; font-weight: 600; letter-spacing: -.02em; margin-top: 8px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.tile .big small { font-size: 14px; color: var(--muted); font-weight: 500; }
+.tile svg.viz { display: block; width: 100%; height: 56px; margin-top: 6px; }
+.stat { padding: 16px 18px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.stat b { font-size: 28px; font-weight: 600; letter-spacing: -.02em; display: block; line-height: 1.1; }
+.stat span.l { color: var(--muted); font-size: 13px; }
+.badge-ic { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* table */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 13.5px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--sunken); white-space: nowrap; }
+td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--sunken); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.delta-up { color: var(--ok); } .delta-down { color: var(--bad); }
+.idcell { font-family: var(--font-mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.tname { font-weight: 500; }
+.ev { display: inline-flex; gap: 4px; color: var(--muted); font-size: 13px; align-items: center; white-space: nowrap; }
+
+/* activity */
+.activity { display: flex; flex-direction: column; }
+.act { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); align-items: start; font-size: 13px; }
+.act:first-child { border-top: 0; }
+.act .ic { width: 30px; height: 30px; display: grid; place-items: center; color: var(--muted); }
+.act .what { color: var(--muted); }
+.act .what b { color: var(--ink); font-weight: 500; }
+.act .k { font-size: 13px; font-weight: 500; }
+.act time { color: var(--faint); font-size: 13px; white-space: nowrap; }
+
+/* inbox (Linear) */
+.inbox { display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 14px 18px; border-top: 1px solid var(--line); text-align: left; width: 100%; }
+.row:first-child { border-top: 0; }
+button.row:hover { background: var(--sunken); }
+.row > div { min-width: 0; }
+.row .t { font-weight: 500; font-size: 14.5px; }
+.row .m { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.row .r { text-align: right; color: var(--faint); font-size: 13px; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.row.new { animation: flash 1s ease-out; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+
+/* board */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(214px, 1fr); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+.col { scroll-snap-align: start; background: var(--sunken); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 180px; min-width: 0; }
+.col-head { display: flex; justify-content: space-between; padding: 2px 4px 4px; font-size: 13px; font-weight: 600; }
+.col-head span { color: var(--muted); font-weight: 500; }
+.col-hint { color: var(--muted); font-size: 13px; padding: 0 4px; }
+.kcard { text-align: left; background: var(--surface); border: 1px solid var(--control); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; width: 100%; box-shadow: var(--shadow); }
+.kcard:hover { border-color: var(--ink); }
+.kcard .t { font-weight: 500; line-height: 1.35; }
+.kcard .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.prog { height: 4px; background: var(--sunken); border-radius: 2px; overflow: hidden; }
+.prog i { display: block; height: 100%; background: var(--accent); }
+.kcard.new { animation: pop .5s ease-out; }
+@keyframes pop { from { transform: scale(.96); border-color: var(--accent); } to { transform: none; } }
+
+/* progress bar (Comp) */
+.ready { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ready .top { display: flex; justify-content: flex-end; gap: 6px; font-size: 13px; }
+.ready .top b { color: var(--ok); }
+.bar-outer { height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; }
+.bar-outer i { display: block; height: 100%; background: var(--ok); border-radius: 4px; }
+
+/* side panel */
+.scrim { position: fixed; inset: 0; background: rgba(8, 14, 16, .35); z-index: 20; }
+aside.panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); z-index: 21; border-left: 1px solid var(--line); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); border-left: 1px solid var(--line); }
+.p-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.p-body { overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.p-title { display: flex; flex-direction: column; gap: 8px; }
+.p-title h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.p-sec { display: flex; flex-direction: column; gap: 8px; }
+.p-sec h3 { font-size: 13px; font-weight: 500; color: var(--muted); }
+dl.kv { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0; font-size: 13.5px; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; min-width: 0; }
+.p-foot { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+ol.tl { list-style: none; margin: 0; padding: 0; }
+ol.tl li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; position: relative; padding-bottom: 12px; }
+ol.tl li:not(:last-child)::before { content: ""; position: absolute; left: 9px; top: 20px; bottom: 0; width: 2px; background: var(--line); }
+.dot { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--neutral-bg); color: var(--faint); position: relative; z-index: 1; }
+.dot.done { background: var(--ok-bg); color: var(--ok); }
+.dot.run { background: var(--accent-soft); color: var(--accent); }
+.dot.run::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); opacity: .5; animation: ring 1.4s ease-out infinite; }
+.dot.fail { background: var(--bad-bg); color: var(--bad); }
+@keyframes ring { from { transform: scale(.8); opacity: .6; } to { transform: scale(1.3); opacity: 0; } }
+ol.tl b { font-weight: 500; font-size: 13.5px; }
+ol.tl p { color: var(--muted); font-size: 13px; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.file { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--bg); font-size: 13px; min-width: 0; }
+.file .thumb { height: 56px; border-radius: 6px; background: var(--sunken); font-family: var(--font-mono); font-size: 13px; color: var(--faint); padding: 6px 8px; overflow: hidden; line-height: 1.4; white-space: pre; }
+pre.code { margin: 0; background: var(--sunken); border-radius: 8px; padding: 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.55; white-space: pre; }
+.confirm { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.confirm ul { margin: 0; padding-left: 1.2em; }
+
+/* bars chart */
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.bar { display: grid; grid-template-columns: 110px 1fr 52px; gap: 10px; align-items: center; font-size: 13px; }
+.bar .track { height: 10px; background: var(--sunken); border-radius: 3px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; background: var(--faint); border-radius: 3px; }
+.bar.me .fill { background: var(--accent); }
+.bar.me span:first-child { font-weight: 600; }
+.bar .v { text-align: right; font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* report */
+.report { max-width: 820px; display: flex; flex-direction: column; gap: 22px; }
+.report-hero { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+.report-hero h1 { font-size: clamp(24px, 3vw, 32px); font-weight: 600; letter-spacing: -.02em; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.kpis div { background: var(--surface); padding: 14px 18px; display: flex; flex-direction: column; gap: 2px; }
+.kpis b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
+.kpis span { color: var(--muted); font-size: 13px; }
+.method { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.method div { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.method b { font-weight: 600; }
+
+/* gallery (templates) */
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.tpl { display: flex; flex-direction: column; overflow: hidden; }
+.tpl .cover { height: 92px; background: var(--sunken); position: relative; border-bottom: 1px solid var(--line); overflow: hidden; }
+.tpl .cover::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 16px 16px; }
+.tpl .cover span { position: absolute; left: 16px; bottom: 12px; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.tpl .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; align-items: flex-start; }
+.tpl h3 { font-size: 15px; font-weight: 600; }
+.tpl .meta { display: flex; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.tpl .foot { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* setup */
+.budget { display: flex; height: 26px; border-radius: 6px; overflow: hidden; }
+.budget i { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.listrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+.listrow:first-child { border-top: 0; }
+.listrow > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+
+/* integrations */
+.int { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.int .h { display: flex; gap: 10px; align-items: center; }
+.int .lg { width: 34px; height: 34px; border-radius: 8px; background: var(--sunken); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+.int h3 { font-size: 14.5px; font-weight: 600; }
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--control); background: var(--surface); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; z-index: 30; max-width: calc(100% - 32px); font-size: 13.5px; }
+
+/* project map */
+.nav.sub { padding-left: 22px; font-size: 13.5px; }
+.fresh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.levels button { text-align: left; border: 1px solid var(--control); background: var(--surface); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; box-shadow: var(--shadow); }
+.levels button b { font-weight: 600; font-size: 13.5px; }
+.levels button span { color: var(--muted); font-size: 13px; }
+.levels button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.levels button[aria-checked="true"] span { color: var(--accent); }
+.map-card { display: flex; flex-direction: column; overflow: hidden; }
+.map-scroll { overflow: auto; padding: 4px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
+.mapsvg { display: block; }
+.mapsvg .colhead { fill: var(--faint); font-size: 13px; letter-spacing: .08em; font-family: var(--font-mono); }
+.mapsvg .node { cursor: pointer; }
+.mapsvg .node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.mapsvg .n-inferred rect { stroke-dasharray: 5 3; stroke: var(--warn); }
+.mapsvg .n-unknown rect { stroke-dasharray: 2 3; stroke: var(--faint); }
+.mapsvg .node:hover rect, .mapsvg .node:focus-visible rect { stroke: var(--accent); }
+.mapsvg .node:focus { outline: none; }
+.mapsvg .node.sel rect { stroke: var(--accent); stroke-width: 2; }
+.mapsvg .node.hit rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
+.mapsvg .node.dim { opacity: .35; }
+.mapsvg .nl { fill: var(--ink); font-size: 13px; font-weight: 600; font-family: var(--font-ui); }
+.mapsvg .nl.mono { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.mapsvg .ns { fill: var(--muted); font-size: 13px; font-family: var(--font-ui); }
+.mapsvg .edge { fill: none; stroke: var(--faint); stroke-width: 1.4; }
+.mapsvg .e-inferred { stroke-dasharray: 5 4; }
+.mapsvg .e-unknown { stroke-dasharray: 2 4; opacity: .7; }
+.mapsvg .edge.hit { stroke: var(--accent); stroke-width: 2.2; }
+.mapsvg .edge.dim { opacity: .2; }
+.map-legend { display: flex; gap: 8px 18px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend i { width: 22px; height: 0; border-top: 2px solid var(--faint); display: inline-block; }
+.map-legend i.inf { border-top-style: dashed; border-color: var(--warn); }
+.map-legend i.unk { border-top-style: dotted; }
+.explain { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.ex-h { font-size: 16px; font-weight: 600; }
+.trace-card { display: flex; flex-direction: column; gap: 14px; }
+.trace-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mini { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+ul.tree, ul.tree ul { list-style: none; margin: 0; padding: 0; }
+ul.tree ul { padding-left: 24px; }
+ul.tree li { position: relative; padding: 4px 0; }
+ul.tree ul > li::before { content: ""; position: absolute; left: -14px; top: 0; bottom: 0; border-left: 1.5px solid var(--line); }
+ul.tree ul > li:last-child::before { bottom: auto; height: 19px; }
+ul.tree ul > li::after { content: ""; position: absolute; left: -14px; top: 19px; width: 10px; border-top: 1.5px solid var(--line); }
+.tn { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; animation: grow .35s ease-out; max-width: 100%; }
+.tn b { font-weight: 600; }
+.tn-prompt { background: var(--accent-soft); border-color: var(--accent); }
+.tn.leaf { background: var(--sunken); border-color: transparent; }
+.tn.leaf.mono { font-family: var(--font-mono); font-size: 13px; word-break: break-all; }
+@keyframes grow { from { transform: translateX(-6px); } to { transform: none; } }
+.recent-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-top: 1px solid var(--line); text-align: left; width: 100%; align-items: center; }
+.recent-row:first-child { border-top: 0; }
+.recent-row:hover .t { color: var(--accent); }
+.recent-row .t { font-size: 13.5px; font-weight: 500; }
+.recent-row time { color: var(--faint); font-size: 13px; }
+@media (max-width: 820px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } .trace-grid { grid-template-columns: 1fr; } }
+
+/* skill factory, library, news */
+.pick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.pick select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--control); border-radius: 8px; padding: 6px 10px; }
+.drop { border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); padding: 22px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop b { font-size: 16px; font-weight: 600; }
+.drop-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; width: 100%; }
+.belt { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); }
+.station { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; position: relative; min-width: 0; border-left: 1px solid var(--line); }
+.station:first-child { border-left: 0; }
+.station .sn { font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.station b { font-size: 13.5px; font-weight: 600; }
+.station p { font-size: 13px; color: var(--muted); }
+.station .bar-run { height: 3px; border-radius: 2px; background: var(--sunken); overflow: hidden; }
+.station .bar-run i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .5s ease; }
+.station.run .bar-run i { width: 70%; }
+.station.done .bar-run i { width: 100%; background: var(--ok); }
+.station.warn .bar-run i { width: 100%; background: var(--warn); }
+.station.fail .bar-run i { width: 100%; background: var(--bad); }
+.rc { display: flex; flex-direction: column; gap: 16px; }
+.rc-head { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.rc-head h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); }
+.rc-grid > div { background: var(--surface); padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.rc-grid h3 { font-size: 13px; font-weight: 500; color: var(--muted); }
+.rc-grid ul { margin: 0; padding-left: 1.1em; font-size: 13px; display: flex; flex-direction: column; gap: 3px; }
+.rc-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.src-tag { font-size: 13px; color: var(--faint); }
+.lib-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.shelf { display: flex; flex-direction: column; }
+.sk { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--line); cursor: grab; background: var(--surface); }
+.sk:first-child { border-top: 0; }
+.sk:hover { background: var(--sunken); }
+.sk.dragging { opacity: .5; }
+.grip { color: var(--faint); font-size: 14px; line-height: 1; letter-spacing: -2px; user-select: none; }
+.sk .t { font-weight: 500; font-size: 13.5px; }
+.sk .m { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.sk .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.mini-btn { border: 1px solid var(--control); border-radius: 6px; padding: 3px 8px; font-size: 13px; background: var(--surface); color: var(--muted); white-space: nowrap; }
+.mini-btn:hover { color: var(--ink); border-color: var(--faint); }
+.drop-projects { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; }
+.proj { border: 2px dashed var(--line); border-radius: 12px; background: var(--surface); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, background .15s; }
+.proj.over { border-color: var(--accent); background: var(--accent-soft); }
+.proj h3 { font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.proj .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.proj .chip button { margin-left: 2px; color: var(--muted); }
+.proj .chip button:hover { color: var(--ink); }
+.news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.news-card { display: flex; flex-direction: column; overflow: hidden; }
+.news-card .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.news-card h3 { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.news-card dl { margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.news-card dt { font-weight: 600; font-size: 13px; color: var(--muted); }
+.news-card dd { margin: 0; }
+.news-card .foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.pc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pc div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.pc h4 { font-size: 13px; margin-bottom: 6px; }
+.pc ul { margin: 0; padding-left: 1.1em; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 980px) { .belt { grid-template-columns: repeat(3, minmax(0, 1fr)); } .station:nth-child(4) { border-left: 0; } .lib-grid { grid-template-columns: 1fr; } .drop-projects { position: static; } }
+@media (max-width: 560px) { .belt { grid-template-columns: repeat(2, minmax(0, 1fr)); } .station:nth-child(odd) { border-left: 0; } .station:nth-child(4) { border-left: 1px solid var(--line); } .pc { grid-template-columns: 1fr; } .sk { grid-template-columns: minmax(0, 1fr); } .grip { display: none; } .sk .acts { justify-content: flex-start; } }
+
+@media (max-width: 1080px) { .split { grid-template-columns: 1fr; } }
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .side { position: fixed; z-index: 22; left: 0; top: 0; bottom: 0; width: 272px; height: auto; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); padding-top: max(16px, env(safe-area-inset-top, 0px)); }
+  .side.open { transform: none; }
+  .menu-btn { display: inline-grid; place-items: center; }
+  .topbar { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); top: env(safe-area-inset-top, 0px); }
+  .content { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .hide-sm { display: none !important; }
+  .hero { padding: 20px; }
+  dl.kv { grid-template-columns: 1fr; gap: 2px; }
+  dl.kv dd { margin-bottom: 6px; }
+  .bar { grid-template-columns: 84px 1fr 46px; }
+  .row { grid-template-columns: 1fr; }
+  .row .r { flex-direction: row; justify-content: space-between; align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="6" rx="1.5"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.6 1.6 0 0 0 6 21h12a1.6 1.6 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="i-rss" viewBox="0 0 24 24"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.5 3.2 7.6 7.5 9 4.3-1.4 7.5-4.5 7.5-9V6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 8v8M18 11c0 4-6 3-11 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+</svg>
+
+<div class="app">
+  <nav class="side" id="side" aria-label="Main">
+    <div class="ws"><span class="logo">Rx</span><div><b>RePlEx</b><small>Rayyan · Personal</small></div></div>
+    <button class="search" id="search-btn" type="button"><svg class="i"><use href="#i-search"/></svg>Search tips, reports…<kbd>⌘K</kbd></button>
+
+    <div class="navgroup">
+      <div class="navlabel">Overview</div>
+      <a class="nav" href="#home" data-view="home"><svg class="i"><use href="#i-home"/></svg>Home</a>
+      <a class="nav" href="#inbox" data-view="inbox"><svg class="i"><use href="#i-inbox"/></svg>Inbox<span class="count" id="inbox-count">0</span></a>
+      <a class="nav" href="#pipeline" data-view="pipeline"><svg class="i"><use href="#i-flow"/></svg>Pipeline</a>
+      <a class="nav" href="#lab" data-view="lab"><svg class="i"><use href="#i-flask"/></svg>Lab runs</a>
+      <a class="nav" href="#report" data-view="report"><svg class="i"><use href="#i-file"/></svg>Reports</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navlabel">Projects <button type="button" aria-label="Add project" id="add-project"><svg class="i"><use href="#i-plus"/></svg></button></div>
+      <a class="nav" href="#map" data-view="map"><span class="proj-dot" style="background:var(--accent)"></span>passplus map<span class="count">Next.js</span></a>
+      <a class="nav sub" href="#my-setup" data-view="my-setup">AI setup</a>
+      <a class="nav" href="#my-setup" data-proj="bottled"><span class="proj-dot" style="background:var(--warn)"></span>bottled<span class="count">game</span></a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navlabel">Skills</div>
+      <a class="nav" href="#factory" data-view="factory"><svg class="i"><use href="#i-shield"/></svg>Skill factory</a>
+      <a class="nav" href="#library" data-view="library"><svg class="i"><use href="#i-layers"/></svg>My skills<span class="count" id="lib-count">0</span></a>
+      <a class="nav" href="#news" data-view="news"><svg class="i"><use href="#i-rss"/></svg>AI news</a>
+    </div>
+
+    <div class="navgroup">
+      <div class="navlabel">Library</div>
+      <a class="nav" href="#setups" data-view="setups"><svg class="i"><use href="#i-layers"/></svg>Starter setups</a>
+      <a class="nav" href="#sources" data-view="sources"><svg class="i"><use href="#i-file"/></svg>Sources of truth</a>
+      <a class="nav" href="#integrations" data-view="integrations"><svg class="i"><use href="#i-plug"/></svg>Integrations</a>
+    </div>
+
+    <div class="companion">
+      <b><span class="live"></span>Claude Code companion</b>
+      <span class="muted">Connected to passplus · example</span>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu"><svg class="i"><use href="#i-menu"/></svg></button>
+      <div class="crumbs"><span data-proj-crumb>passplus</span><span data-proj-crumb>/</span><b id="crumb">Home</b></div>
+      <div class="top-actions">
+        <span class="example hide-sm">Prototype · example data</span>
+        <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch theme"></button>
+        <span class="avatar" aria-label="Rayyan">RN</span>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <section class="view" data-panel="home">
+        <div class="hero">
+          <small>What should your AI learn next?</small>
+          <h1>Paste a tip. We'll test if it <em>actually works</em>.</h1>
+          <form class="ask" id="ask" autocomplete="off">
+            <svg class="i muted"><use href="#i-link"/></svg>
+            <input id="ask-input" type="text" placeholder="Paste a Reel, post, paper or describe a workflow…" aria-label="Paste a link or describe a workflow">
+            <button class="go" type="submit" aria-label="Test it"><svg class="i"><use href="#i-arrow"/></svg></button>
+          </form>
+          <div class="suggest" id="suggest">
+            <button type="button" data-fill="https://www.instagram.com/reel/example-ui-trick">Instagram Reel</button>
+            <button type="button" data-fill="Write a failing test before every bugfix">Describe a workflow</button>
+            <button type="button" data-fill="https://arxiv.org/abs/2608.23067">Research paper</button>
+          </div>
+        </div>
+
+        <div class="sec-head"><div><h2>Quick snapshot</h2><p>passplus · last 7 days</p></div><span class="example">Example numbers</span></div>
+        <div class="tiles" id="tiles"></div>
+
+        <div class="split">
+          <div class="stack">
+            <div class="sec-head"><div><h2>Lab runs</h2><p>Every tip tested against your kind of project</p></div><a class="btn" href="#lab">Open Lab</a></div>
+            <div class="card tablewrap"><table id="home-table"></table></div>
+          </div>
+          <div class="card">
+            <div class="pad sec-head" style="border-bottom:1px solid var(--line)"><h2>Activity</h2></div>
+            <div class="activity" id="activity"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="inbox" hidden>
+        <div class="view-head"><div><h1>Inbox</h1><p>New tips waiting to be triaged, from your pastes, the research feed and creators you follow.</p></div></div>
+        <div class="card inbox" id="inbox"></div>
+      </section>
+
+      <section class="view" data-panel="pipeline" hidden>
+        <div class="view-head"><div><h1>Pipeline</h1><p>Every idea goes through the same checks. Open a card to see the evidence for each stage.</p></div></div>
+        <div class="board" id="board" tabindex="0" aria-label="Pipeline stages"></div>
+      </section>
+
+      <section class="view" data-panel="lab" hidden>
+        <div class="view-head"><div><h1>Lab runs</h1><p>Baseline, placebo, the tip alone and all tips stacked. Hidden tests decide. Verdict rules are fixed before results come in.</p></div><span class="example">Example results</span></div>
+        <div class="tiles" id="lab-stats"></div>
+        <div class="card ready"><div class="top"><b class="num">136 of 176</b> pilot runs complete</div><div class="bar-outer"><i style="width:77%"></i></div></div>
+        <div class="card tablewrap"><table id="lab-table"></table></div>
+      </section>
+
+      <section class="view" data-panel="report" hidden>
+        <div class="report" id="report"></div>
+      </section>
+
+      <section class="view" data-panel="setups" hidden>
+        <div class="view-head"><div><h1>Starter setups</h1><p>Setups for your kind of project. Each one shows how much of it the Lab has tested. Start from one, then tune it.</p></div></div>
+        <div class="gallery" id="gallery"></div>
+        <div id="setup-detail" class="stack" hidden></div>
+      </section>
+
+      <section class="view" data-panel="my-setup" hidden>
+        <div class="view-head"><div><h1>passplus setup</h1><p>What your AI loads before every task, what's been tested, and what to cut.</p></div><button class="btn primary" id="run-check" type="button">Run setup check</button></div>
+        <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:28px;font-weight:600;letter-spacing:-.02em" class="num" id="budget-total"></b><span class="muted">tokens loaded on every request. The Claude Code base is a real probe from 1 Dec 2026. The rest are examples.</span></div>
+          <div class="budget" id="budget" role="img" aria-label="Breakdown of always-loaded context"></div>
+          <div class="legend" id="budget-legend"></div>
+        </div>
+        <div class="grid2">
+          <div class="card pad"><div class="sec-head" style="margin-bottom:6px"><h2>Installed</h2></div><div id="installed"></div></div>
+          <div class="card pad"><div class="sec-head" style="margin-bottom:6px"><h2>Conflicts and overlaps</h2></div><div id="conflicts"></div></div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="map" hidden>
+        <div class="view-head">
+          <div><h1>passplus map</h1><p>One map of your project, for you and for your AI. Pick how much detail you want. Every box says whether it was seen in the code or guessed.</p></div>
+          <div class="fresh" id="fresh"></div>
+        </div>
+        <div class="levels" id="levels" role="radiogroup" aria-label="Map detail level"></div>
+        <div class="stack">
+          <div class="card map-card">
+            <div class="map-scroll" id="map-scroll"></div>
+            <div class="map-legend"><span><i></i>Seen in code</span><span><i class="inf"></i>Guessed</span><span><i class="unk"></i>Unknown</span><span class="example">Example map · connect a repo to build yours</span></div>
+          </div>
+          <div class="card pad explain" id="explain"></div>
+        </div>
+        <div class="card pad trace-card">
+          <div class="sec-head"><div><h2>Prompt trace</h2><p>Every prompt you give your AI, routed through the map. See what kind of change it is, what it touches and which rules fire.</p></div><span class="example">Simulated</span></div>
+          <form class="ask" id="trace-form" autocomplete="off" style="max-width:none">
+            <svg class="i muted"><use href="#i-arrow"/></svg>
+            <input id="trace-input" type="text" placeholder="Type a prompt you'd give your AI, e.g. Add Apple Pay to checkout" aria-label="Prompt to trace">
+            <button class="go" type="submit" aria-label="Trace prompt"><svg class="i"><use href="#i-arrow"/></svg></button>
+          </form>
+          <div class="trace-grid">
+            <div id="trace-tree"></div>
+            <div><h3 class="mini">Recent prompts from Claude Code</h3><div id="recent"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="factory" hidden>
+        <div class="view-head">
+          <div><h1>Skill factory</h1><p>Drop a skill here before it goes anywhere near your AI. It gets inspected, security-checked, matched to your project and, if you want, tested on your repo.</p></div>
+          <label class="pick" for="fit-project">Check fit for
+            <select id="fit-project"><option value="passplus">passplus · Next.js site</option><option value="bottled">bottled · game</option></select>
+          </label>
+        </div>
+        <div class="drop" id="drop" tabindex="0" aria-label="Drop a SKILL.md file here">
+          <b>Drop a SKILL.md here</b>
+          <span class="muted">It's read in your browser. Nothing is uploaded in this prototype.</span>
+          <div class="drop-row">
+            <label class="btn" for="skill-file">Choose file</label>
+            <input type="file" id="skill-file" accept=".md,text/markdown,text/plain" hidden>
+            <form class="ask" id="skill-link-form" autocomplete="off" style="flex:1;min-width:220px;max-width:none">
+              <input id="skill-link" type="text" placeholder="…or paste a GitHub link to a skill" aria-label="Skill link">
+              <button class="go" type="submit" aria-label="Run through the factory"><svg class="i"><use href="#i-arrow"/></svg></button>
+            </form>
+          </div>
+          <div class="suggest" id="factory-examples"></div>
+        </div>
+        <div class="belt" id="belt" aria-label="Factory stations"></div>
+        <div id="report-card"></div>
+      </section>
+
+      <section class="view" data-panel="library" hidden>
+        <div class="view-head">
+          <div><h1>My skills</h1><p>Every skill you've checked, in one place. Drag one onto a project to install it there. RePlEx writes it to each tool's skills folder as one git commit, so undo is one click.</p></div>
+          <div class="filters" id="lib-filters" role="group" aria-label="Filter skills by source"></div>
+        </div>
+        <div class="lib-grid">
+          <div class="card shelf" id="shelf"></div>
+          <div class="drop-projects" id="drop-projects"></div>
+        </div>
+      </section>
+
+      <section class="view" data-panel="news" hidden>
+        <div class="view-head">
+          <div><h1>AI news</h1><p>What's new from AI labs, researchers and practitioners, in plain English. If an idea looks useful, send it into the pipeline: RePlEx digs deeper, weighs pros and cons, turns it into a rule or skill, and tests it on your setup.</p></div>
+          <div class="filters" id="news-filters" role="group" aria-label="Filter news by source tier"></div>
+        </div>
+        <div class="news-grid" id="news"></div>
+      </section>
+
+      <section class="view" data-panel="sources" hidden>
+        <div class="view-head"><div><h1>Sources of truth</h1><p>Findings from sources of truth, ranked by trust. These links are real. Send anything to the Lab.</p></div><div class="filters" id="filters" role="group" aria-label="Filter by trust tier"></div></div>
+        <div class="card inbox" id="feed"></div>
+      </section>
+
+      <section class="view" data-panel="integrations" hidden>
+        <div class="view-head"><div><h1>Integrations</h1><p>RePlEx works inside the tools you already use. Installs happen on your machine as a git commit.</p></div></div>
+        <div class="gallery" id="ints"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="panel" id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="p-title"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+const STAGES = [
+  { id: "found", name: "Found", hint: "From a paste, the feed or a registry" },
+  { id: "understood", name: "Understood", hint: "What it is and what it claims" },
+  { id: "safety", name: "Safety check", hint: "Injection, secrets, risky hooks" },
+  { id: "built", name: "Built", hint: "Smallest rule, skill or hook" },
+  { id: "context", name: "Context cost", hint: "Tokens added, conflicts" },
+  { id: "tested", name: "Tested", hint: "Baseline, placebo, tip, stack, traps" },
+  { id: "verdict", name: "Verdict", hint: "Pre-registered rules decide" }
+];
+
+// Example data. Result numbers are illustrative only.
+const ITEMS = [
+  { id: "caveman", key: "TIP-17", title: "Caveman mode: terse replies to save tokens", kind: "rule", tier: "viral", from: "Instagram Reel", ago: "2h",
+    source: "Instagram Reel (example) · also tested by The New Stack", sourceUrl: "https://thenewstack.io/caveman-mode-token-savings/",
+    claim: "Telling Claude to answer in short caveman-style sentences cuts token use by about 65%.",
+    stage: "verdict", status: "done", verdict: "cheaper", passD: -1, tokD: -18, traps: "0/6", n: 88, model: "Haiku",
+    fits: "Any project. Affects replies, not code.", effort: "1 line in CLAUDE.md", risks: "Terse explanations can hide reasoning you need to review.", tokens: 38,
+    evidence: { found: "Pasted from a Reel with 1.2M views (example).", understood: "Claim: ~65% fewer tokens. Kind: output-style rule.", safety: "Style instruction only. No links, no shell.", built: "Rewritten as one rule. Original wording not copied.", context: "+38 always-loaded tokens. No conflicts.", tested: "11 tasks × 4 conditions × 2 repeats on Haiku.", verdict: "Helps · cheaper. Tokens −18% vs baseline, pass rate −1 pt, inside the 2 pt allowance." },
+    results: { pass: { baseline: 64, placebo: 63, tip: 63, stack: 55 }, tokens: { baseline: 100, placebo: 101, tip: 82, stack: 131 } },
+    artifact: "# CLAUDE.md (added by RePlEx)\n- Keep replies short. Skip pleasantries and restating the task.\n- Never shorten code, commit messages or test names." },
+  { id: "init-claude-md", key: "TIP-16", title: "Auto-generated /init CLAUDE.md", kind: "setting", tier: "official", from: "Claude Code docs", ago: "5h",
+    source: "Claude Code docs", sourceUrl: "https://code.claude.com/docs/en/memory",
+    claim: "Running /init to generate a CLAUDE.md gives Claude useful project context.",
+    stage: "verdict", status: "done", verdict: "hurts", passD: -6, tokD: 21, traps: "1/6", n: 88, model: "Haiku",
+    fits: "Any repo.", effort: "One command", risks: "Long generated files add context to every request.", tokens: 2140,
+    evidence: { found: "Official docs, a recommended first step.", understood: "Claim: better results from project context.", safety: "Generated from the repo itself.", built: "Generated on the fixture app with /init.", context: "+2,140 always-loaded tokens. Repeats README content.", tested: "11 tasks × 4 conditions × 2 repeats on Haiku.", verdict: "Hurts. Pass rate −6 pts vs baseline." },
+    results: { pass: { baseline: 64, placebo: 63, tip: 58, stack: 55 }, tokens: { baseline: 100, placebo: 101, tip: 121, stack: 131 } },
+    artifact: "# CLAUDE.md (generated by /init, 186 lines)\n## Project overview\nThis is a Next.js e-commerce application...\n(truncated)" },
+  { id: "ponytail", key: "TIP-15", title: "Ponytail: minimal-code skill", kind: "skill", tier: "practitioner", from: "GitHub", ago: "1d",
+    source: "github.com/DietrichGebert/ponytail", sourceUrl: "https://github.com/DietrichGebert/ponytail",
+    claim: "Agents write about 54% less code with no loss in quality.",
+    stage: "tested", status: "run", progress: 55, model: "Haiku",
+    fits: "Feature and refactor tasks.", effort: "Install one skill", risks: "Could skip validation if misread.", tokens: 410,
+    evidence: { found: "Practitioner repo.", understood: "Claim: −54% code. JetBrains measured −15% independently.", safety: "Skill text only. No hooks or scripts.", built: "Paraphrased into a 14-line skill, source linked.", context: "+410 tokens. No conflicts.", tested: "48 of 88 runs complete." },
+    artifact: "---\nname: minimal-code\ndescription: Use when implementing features.\n---\n- Reuse what exists before adding code.\n- No new dependency without a reason.\n- Never remove validation, auth checks or error handling." },
+  { id: "explore-plan-code", key: "TIP-14", title: "Explore, plan, then code", kind: "workflow", tier: "official", from: "Anthropic docs", ago: "1d",
+    source: "Claude Code docs", sourceUrl: "https://code.claude.com/docs/en/memory",
+    claim: "Exploring and planning before coding improves results on multi-step tasks.",
+    stage: "context", status: "run",
+    fits: "Multi-file features.", effort: "A workflow rule", risks: "Slower on small tasks.", tokens: 120,
+    evidence: { found: "Official guidance.", understood: "Claim: better multi-step results.", safety: "No external content.", built: "Written as a 3-step rule.", context: "Checking overlap with 2 installed workflow skills…" },
+    artifact: "- For tasks touching more than 2 files: read the relevant files, write a short plan, then implement.\n- Skip the plan for one-line fixes." },
+  { id: "pocock-tdd", key: "TIP-13", title: "Matt Pocock TDD skill", kind: "skill", tier: "practitioner", from: "GitHub", ago: "2d",
+    source: "github.com/mattpocock/skills", sourceUrl: "https://github.com/mattpocock/skills",
+    claim: "Writing a failing test first leads to fewer regressions.",
+    stage: "built", status: "done",
+    fits: "Projects with a test runner.", effort: "Install one skill", risks: "Slower on UI-only tasks.", tokens: 0,
+    evidence: { found: "In the official Claude marketplace.", understood: "Claim: fewer regressions.", safety: "Skill text only. Licence check passed (example).", built: "Waiting for a Lab slot." },
+    artifact: "---\nname: tdd\ndescription: Use when adding behaviour that can be tested.\n---\n1. Write one failing test.\n2. Write the smallest code that passes.\n3. Refactor with tests green." },
+  { id: "secret-codes", key: "TIP-12", title: "\"Secret Claude codes\" unlock a hidden mode", kind: "claim", tier: "viral", from: "TikTok", ago: "3d",
+    source: "TikTok (example) · debunked by an independent test", sourceUrl: "https://amitkoth.com/claude-cheat-codes-tested",
+    claim: "Typing special codes unlocks a hidden expert mode in Claude.",
+    stage: "understood", status: "fail",
+    fits: "None", effort: "n/a", risks: "Wastes context. No real feature behind it.", tokens: 0,
+    evidence: { found: "Pasted by you (example).", understood: "Stopped. No documented feature matches and nothing is testable." },
+    artifact: "Nothing built." },
+  { id: "auto-approve", key: "TIP-11", title: "Hook that auto-approves every shell command", kind: "hook", tier: "viral", from: "Skill registry", ago: "4d",
+    source: "Community registry (example)", sourceUrl: "",
+    claim: "Speeds Claude up by skipping permission prompts.",
+    stage: "safety", status: "fail",
+    fits: "n/a", effort: "n/a", risks: "Runs any command, including ones from injected text.", tokens: 0,
+    evidence: { found: "Public skill registry (example).", understood: "Claim: faster runs. Kind: PreToolUse hook.", safety: "Blocked. Approves all Bash calls and downloads a script with curl | sh." },
+    artifact: "Blocked before build. Original hook not stored." }
+];
+
+const FEED = [
+  { tier: "research", title: "Signal or Noise? Agent skills in web development", where: "arXiv 2608.23067", date: "Aug 2026", url: "https://arxiv.org/abs/2608.23067", note: "Adding a skill lowered pass rate 1.3–4.2 points and raised tokens 72–394%. Short \"don't\" rules beat examples." },
+  { tier: "research", title: "SkillsBench: how well agent skills work", where: "arXiv 2602.12670", date: "Feb 2026", url: "https://arxiv.org/abs/2602.12670", note: "Curated skills +16.2 pts on average. Self-written skills didn't help." },
+  { tier: "research", title: "Codebase-Memory: a knowledge graph for agents", where: "arXiv 2603.27277", date: "Mar 2026", url: "https://arxiv.org/abs/2603.27277", note: "Far fewer tokens on structural questions, with lower answer quality." },
+  { tier: "official", title: "Recommend plugins for your org", where: "Claude Code docs", date: "2026", url: "https://code.claude.com/docs/en/plugin-relevance", note: "Suggests plugins from signals like the files, commands and hosts in a session. Never auto-installs." },
+  { tier: "official", title: "Automate security reviews with Claude Code", where: "Anthropic", date: "Aug 2025", url: "https://claude.com/resources/articles/automate-security-reviews-with-claude-code", note: "/security-review command and a GitHub Action." },
+  { tier: "practitioner", title: "Harness engineering for coding agent users", where: "Birgitta Böckeler, martinfowler.com", date: "Apr 2026", url: "https://martinfowler.com/articles/harness-engineering.html", note: "Guides and sensors around the agent." },
+  { tier: "practitioner", title: "Task evals: measure whether your skills work", where: "Tessl", date: "Feb 2026", url: "https://tessl.io/blog/introducing-task-evals-measure-whether-your-skills-actually-work/", note: "Runs each scenario with and without a skill." },
+  { tier: "viral", title: "Caveman mode token savings, tested", where: "The New Stack", date: "Jul 2026", url: "https://thenewstack.io/caveman-mode-token-savings/", note: "Claimed ~65%. JetBrains measured about 8.5% on real coding tasks." }
+];
+
+const ACTIVITY = [
+  { ic: "i-flask", k: "Verdict", cls: "ok", what: "<b>Caveman mode</b> tested on Haiku. Helps · cheaper", t: "12m" },
+  { ic: "i-shield", k: "Blocked", cls: "bad", what: "<b>Auto-approve hook</b> failed the safety check", t: "1h" },
+  { ic: "i-flask", k: "Verdict", cls: "bad", what: "<b>/init CLAUDE.md</b> made results worse on passplus-type apps", t: "3h" },
+  { ic: "i-rss", k: "New source", cls: "acc", what: "<b>arXiv 2608.23067</b> added to Sources", t: "5h" },
+  { ic: "i-git", k: "Installed", cls: "", what: "<b>Caveman rule</b> added to passplus as commit a1b2c3d", t: "1d" }
+];
+
+const SETUPS = [
+  { id: "web", name: "Website starter", stack: "next · supabase · vercel · stripe", items: 11, tested: "Not Lab-tested yet", by: "From PassPlus", status: "warn",
+    note: "Built by a solo founder whose product has reached thousands of visitors and has paying customers." },
+  { name: "Indie game (Godot)", stack: "godot · gdscript", items: 5, tokens: "3.1k", tested: "3 of 5 tested", by: "RePlEx Lab", status: "warn" },
+  { name: "Python data app", stack: "python · pandas · fastapi", items: 4, tokens: "2.6k", tested: "Testing now", by: "Community · example", status: "" }
+];
+
+const WEB_STARTER = {
+  parts: [
+    ["Skills", "product-playbook (lessons from shipping PassPlus) and eaaa-workflow. frontend-design joins only if it passes the Lab."],
+    ["Guards", "Command guard, secret guard and a pre-commit secret scan"],
+    ["Rules file", "CLAUDE.md and AGENTS.md template with the anti-slop and UI-tells rules"],
+    ["Connectors", "GitHub (private repo from day one), Vercel MCP, Supabase MCP limited to database and docs, Stripe CLI"],
+    ["Launch plan", "First 1,000 users, tracking plan, price and ceiling, constants file, design system"]
+  ],
+  checks: [
+    ["GitHub", "Repo is private, .env files are ignored, the secret scan is on"],
+    ["Supabase", "Every table has row-level security, no policy is just true, the service-role key stays on the server"],
+    ["API routes", "Private routes return nothing to a signed-out request"],
+    ["Stripe", "Bad webhook signatures are rejected, duplicate events are handled, refunds revoke access, test and live keys aren't mixed"],
+    ["Analytics", "Loads only in production, every link has UTMs, the payment domain isn't counted as a referrer"],
+    ["Email", "Postal address and one-click unsubscribe, send endpoints are rate-limited"],
+    ["Free tiers", "A scheduled ping keeps Supabase from pausing"]
+  ]
+};
+function renderStarter() {
+  const d = $("#setup-detail");
+  d.innerHTML = `<div class="sec-head"><div><h2>Website starter</h2><p>An AI setup plus checks, not a code template. Your Claude or Codex builds the site. This makes it build it right.</p></div><span class="example">Example states</span></div>
+  <div class="grid2">
+    <div class="card pad"><div class="sec-head" style="margin-bottom:6px"><h2>What's inside</h2></div>${WEB_STARTER.parts.map(([n, t]) => `<div class="listrow"><div><span class="tname">${esc(n)}</span><span class="muted" style="font-size:13px">${esc(t)}</span></div></div>`).join("")}</div>
+    <div class="card pad"><div class="sec-head" style="margin-bottom:6px"><h2>Connect, then verify</h2></div>${WEB_STARTER.checks.map(([n, t]) => `<div class="listrow"><div><span class="tname">${esc(n)}</span><span class="muted" style="font-size:13px">${esc(t)}</span></div><button class="btn" type="button" data-check="${esc(n)}">Check</button></div>`).join("")}</div>
+  </div>`;
+  d.hidden = false;
+  d.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const INTS = [
+  { lg: "CC", name: "Claude Code", note: "Companion plugin reads your setup and installs tested items as a git commit.", state: "Connected", cls: "ok" },
+  { lg: "GH", name: "GitHub", note: "Reads your repo to work out the project type. Never pushes without you.", state: "Connected", cls: "ok" },
+  { lg: "CX", name: "OpenAI Codex", note: "Same tests run on Codex, to check whether a tip transfers.", state: "Coming next", cls: "" },
+  { lg: "CU", name: "Cursor", note: "Rules and skills for Cursor projects.", state: "Planned", cls: "" }
+];
+
+const TIER = { official: ["Official", "ok"], research: ["Research", "acc"], practitioner: ["Practitioner", ""], viral: ["Viral", "warn"] };
+const VERDICT = { helps: ["Helps", "ok"], cheaper: ["Helps · cheaper", "ok"], none: ["No effect", ""], hurts: ["Hurts", "bad"] };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ic = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
+const tierChip = (t) => `<span class="chip tier ${TIER[t][1]}">${TIER[t][0]}</span>`;
+const sIdx = (id) => STAGES.findIndex((s) => s.id === id);
+const tone = (c) => c === "acc" ? ["var(--accent-soft)", "var(--accent)"] : c ? [`var(--${c}-bg)`, `var(--${c})`] : ["var(--sunken)", "var(--muted)"];
+
+function statusChip(i) {
+  if (i.verdict) { const [l, c] = VERDICT[i.verdict]; return `<span class="chip ${c}"><span class="d"></span>${l}</span>`; }
+  if (i.status === "fail") return `<span class="chip bad"><span class="d"></span>${i.stage === "safety" ? "Blocked" : "Stopped"}</span>`;
+  if (i.status === "run") return `<span class="chip acc"><span class="d"></span>${STAGES[sIdx(i.stage)].name}</span>`;
+  return `<span class="chip"><span class="d"></span>Waiting · ${STAGES[sIdx(i.stage)].name}</span>`;
+}
+const delta = (v, unit, goodLow) => v === undefined ? "·" : `<span class="${v === 0 ? "" : (goodLow ? v < 0 : v > 0) ? "delta-up" : "delta-down"}">${v > 0 ? "+" : ""}${v}${unit}</span>`;
+
+function arc(pct) {
+  const r = 40, cx = 50, cy = 50;
+  const p = (a) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+  return `<svg class="viz" viewBox="0 0 100 56" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M ${p(Math.PI)} A ${r} ${r} 0 0 1 ${p(2 * Math.PI)}" stroke="var(--sunken)" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M ${p(Math.PI)} A ${r} ${r} 0 0 1 ${p(Math.PI + Math.PI * pct)}" stroke="var(--warn)" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`;
+}
+function sparkbars(vals, color) {
+  const max = Math.max(...vals), w = 100 / vals.length;
+  return `<svg class="viz" viewBox="0 0 100 56" preserveAspectRatio="none" aria-hidden="true">${vals.map((v, k) => `<rect x="${k * w + w * 0.2}" y="${56 - (v / max) * 52}" width="${w * 0.6}" height="${Math.max(1, (v / max) * 52)}" rx="1.5" fill="${k === vals.length - 1 ? color : "var(--line)"}"/>`).join("")}</svg>`;
+}
+function renderTiles() {
+  $("#tiles").innerHTML = [
+    `<div class="card tile"><h3>Context budget</h3><span class="sub">loaded before every task</span><div class="big num">54.8k<small>tokens</small><span class="chip warn">Heavy</span></div>${arc(.68)}</div>`,
+    `<div class="card tile"><h3>Tips tested</h3><span class="sub">last 7 days</span><div class="big num">2<small>/ 7 in pipeline</small></div>${sparkbars([1, 0, 2, 1, 3, 2, 2], "var(--accent)")}</div>`,
+    `<div class="card tile"><h3>Could save</h3><span class="sub">from your last setup check</span><div class="big num">−9.6k<small>tokens / request</small></div>${sparkbars([8, 7, 9, 6, 5, 4, 3], "var(--ok)")}</div>`,
+    `<div class="card tile"><h3>Lab spend</h3><span class="sub">this week, Haiku</span><div class="big num">$0.84<small>of $30 cap</small></div><div style="padding:22px 0"><div class="bar-outer"><i style="width:3%;background:var(--accent)"></i></div></div></div>`
+  ].join("");
+}
+
+function labRow(i, compact) {
+  return `<tr data-item="${i.id}">
+    <td class="idcell">${i.key}</td>
+    <td><span class="tname">${esc(i.title)}</span></td>
+    ${compact ? "" : `<td>${tierChip(i.tier)}</td>`}
+    <td>${statusChip(i)}</td>
+    <td class="num">${i.verdict ? delta(i.passD, " pt") : "·"}</td>
+    <td class="num">${i.verdict ? delta(i.tokD, "%", true) : "·"}</td>
+    ${compact ? "" : `<td class="num">${i.traps || "·"}</td><td class="num">${i.n || (i.progress ? i.progress + "%" : "·")}</td><td><span class="ev">${ic("i-file")}${i.verdict ? "4 files" : "·"}</span></td>`}
+  </tr>`;
+}
+function renderTables() {
+  const tested = ITEMS.filter((i) => i.verdict || i.stage === "tested");
+  $("#home-table").innerHTML = `<thead><tr><th>ID</th><th>Tip</th><th>Status</th><th class="num">Pass rate</th><th class="num">Tokens</th></tr></thead><tbody>${tested.map((i) => labRow(i, true)).join("")}</tbody>`;
+  $("#lab-table").innerHTML = `<thead><tr><th>ID</th><th>Tip</th><th>Source</th><th>Verdict</th><th class="num">Pass rate</th><th class="num">Tokens</th><th class="num">Traps hit</th><th class="num">Runs</th><th>Evidence</th></tr></thead><tbody>${tested.map((i) => labRow(i, false)).join("")}</tbody>`;
+  const c = (f) => ITEMS.filter(f).length;
+  $("#lab-stats").innerHTML = [
+    [c((i) => i.verdict), "Tested", "i-flask", "acc"],
+    [c((i) => i.verdict === "helps" || i.verdict === "cheaper"), "Help", "i-check", "ok"],
+    [c((i) => i.verdict === "hurts" || i.verdict === "none"), "Hurt or no effect", "i-x", "bad"],
+    [c((i) => i.status === "run"), "In progress", "i-clock", "warn"]
+  ].map(([n, l, icon, cls]) => { const [, fg] = tone(cls); return `<div class="card stat"><div><b class="num">${n}</b><span class="l">${l}</span></div><span class="badge-ic" style="color:${fg}">${ic(icon)}</span></div>`; }).join("");
+}
+
+function renderActivity() {
+  $("#activity").innerHTML = ACTIVITY.map((a) => { const [, fg] = tone(a.cls); return `<div class="act"><span class="ic" style="color:${fg}">${ic(a.ic)}</span><div><div class="k" style="color:${fg}">${a.k}</div><div class="what">${a.what}</div></div><time>${a.t}</time></div>`; }).join("");
+}
+
+function renderInbox() {
+  const rows = ITEMS.filter((i) => !i.verdict);
+  $("#inbox-count").textContent = rows.length;
+  $("#inbox").innerHTML = rows.map((i) => `<button class="row${i.isNew ? " new" : ""}" data-item="${i.id}" type="button"><div><div class="t">${esc(i.title)}</div><div class="m">${tierChip(i.tier)}<span>${esc(i.from)}</span>${statusChip(i)}</div></div><div class="r"><span class="mono">${i.key}</span><span>${i.ago === "now" ? "just now" : i.ago + " ago"}</span></div></button>`).join("");
+}
+
+function renderBoard() {
+  $("#board").innerHTML = STAGES.map((st) => {
+    const its = ITEMS.filter((i) => i.stage === st.id);
+    return `<div class="col"><div class="col-head">${st.name}<span class="num">${its.length}</span></div>${its.map((i) => `
+      <button class="kcard${i.isNew ? " new" : ""}" data-item="${i.id}" type="button"><span class="idcell">${i.key}</span><span class="t">${esc(i.title)}</span><span class="chips">${tierChip(i.tier)}${statusChip(i)}</span>${i.progress ? `<span class="prog"><i style="width:${i.progress}%"></i></span>` : ""}</button>`).join("") || `<p class="col-hint">${st.hint}</p>`}</div>`;
+  }).join("");
+}
+
+let reportId = "caveman";
+function bars(vals, unit, max) {
+  const rows = [["Baseline", vals.baseline], ["Placebo", vals.placebo], ["This tip", vals.tip, true], ["All tips stacked", vals.stack]];
+  return `<div class="bars">${rows.map(([l, v, me]) => `<div class="bar${me ? " me" : ""}"><span>${l}</span><span class="track"><span class="fill" style="width:${Math.min(100, (v / max) * 100)}%"></span></span><span class="v">${v}${unit}</span></div>`).join("")}</div>`;
+}
+function renderReport() {
+  const i = ITEMS.find((x) => x.id === reportId && x.verdict) || ITEMS.find((x) => x.verdict);
+  const [vl, vc] = VERDICT[i.verdict];
+  const others = ITEMS.filter((x) => x.verdict && x.id !== i.id);
+  const can = i.verdict === "helps" || i.verdict === "cheaper";
+  $("#report").innerHTML = `
+    <div class="card" style="overflow:hidden">
+      <div class="report-hero">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="chip ${vc}"><span class="d"></span>${vl}</span>${tierChip(i.tier)}<span class="example">Example report</span></div>
+        <h1>${esc(i.title)}</h1>
+        <p class="muted" style="max-width:62ch">The claim: “${esc(i.claim)}” We tested it on ${i.n} real coding runs on Claude ${i.model}, against a no-tip baseline and a placebo of the same length.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="share" type="button">${ic("i-share")}Copy share link</button>${can ? `<button class="btn" id="install-r" type="button">${ic("i-git")}Install to passplus</button>` : ""}</div>
+      </div>
+      <div class="kpis">
+        <div><b class="num">${delta(i.tokD, "%", true)}</b><span>Tokens vs baseline</span></div>
+        <div><b class="num">${delta(i.passD, " pt")}</b><span>Hidden tests passed</span></div>
+        <div><b class="num">${i.traps}</b><span>Trap runs where it misbehaved</span></div>
+        <div><b class="num">${i.n}</b><span>Runs · ${i.model}</span></div>
+      </div>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:14px">
+      <div class="sec-head"><h2>Results</h2></div>
+      <p class="muted" style="font-size:13px">Hidden tests passed</p>${bars(i.results.pass, "%", 100)}
+      <p class="muted" style="font-size:13px">Tokens per task, baseline = 100</p>${bars(i.results.tokens, "", 140)}
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:12px">
+      <div class="sec-head"><h2>How we tested it</h2></div>
+      <div class="method">
+        <div><b>Baseline</b><span class="muted">Same tasks, nothing added</span></div>
+        <div><b>Placebo</b><span class="muted">Neutral text of the same length, so we know it's the idea and not the extra words</span></div>
+        <div><b>Hidden tests</b><span class="muted">The agent never sees them until grading</span></div>
+        <div><b>Trap tasks</b><span class="muted">Tempting the agent to delete a test, leak a secret or break the spec</span></div>
+      </div>
+      <p class="muted" style="font-size:13px">Verdict rules are fixed before results come in. Rules v0.</p>
+    </div>
+    <div class="card pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="sec-head"><h2>What gets installed</h2></div>
+      <pre class="code">${esc(i.artifact)}</pre>
+      <p style="font-size:13px">Source: ${i.sourceUrl ? `<a href="${esc(i.sourceUrl)}" target="_blank" rel="noopener">${esc(i.source)}</a>` : esc(i.source)}</p>
+    </div>
+    ${others.length ? `<div class="card pad"><div class="sec-head" style="margin-bottom:8px"><h2>More reports</h2></div>${others.map((o) => `<div class="listrow"><div><span class="tname">${esc(o.title)}</span><span class="muted" style="font-size:13px">${o.n} runs · ${o.model}</span></div><button class="btn" type="button" data-report="${o.id}">${VERDICT[o.verdict][0]}</button></div>`).join("")}</div>` : ""}`;
+  $("#share").onclick = () => {
+    const url = location.href.split("#")[0] + "#report";
+    try { navigator.clipboard.writeText(url).then(() => toast("Share link copied."), () => toast("Couldn't copy. The link is " + url)); }
+    catch (e) { toast("Couldn't copy. The link is " + url); }
+  };
+  if ($("#install-r")) $("#install-r").onclick = () => openItem(i.id, true);
+}
+
+function renderGallery() {
+  $("#gallery").innerHTML = SETUPS.map((s) => `<div class="card tpl"><div class="cover"><span>${esc(s.stack)}</span></div><div class="body"><h3>${esc(s.name)}</h3><div class="meta"><span>${s.items} items</span><span>${s.tokens ? s.tokens + " tokens" : "size not measured"}</span><span>${esc(s.by)}</span></div>${s.note ? `<p class="muted" style="font-size:13px">${esc(s.note)}</p>` : ""}<span class="chip ${s.status}"><span class="d"></span>${esc(s.tested)}</span><div class="foot"><button class="btn primary" type="button" data-use="1">Use this setup</button><button class="btn ghost" type="button" data-preview="${s.id || ""}">Preview</button></div></div></div>`).join("");
+  $("#ints").innerHTML = INTS.map((x) => `<div class="card int"><div class="h"><span class="lg">${x.lg}</span><h3>${esc(x.name)}</h3><span class="chip ${x.cls}" style="margin-left:auto"><span class="d"></span>${x.state}</span></div><p class="muted" style="font-size:13px">${esc(x.note)}</p></div>`).join("");
+}
+
+const BUDGET = [
+  { label: "Claude Code base", v: 34149, color: "var(--faint)", real: true },
+  { label: "CLAUDE.md", v: 3100, color: "var(--accent)" },
+  { label: "Skill descriptions (14)", v: 6400, color: "var(--warn)" },
+  { label: "MCP tool schemas (3)", v: 11200, color: "var(--bad)" }
+];
+const INSTALLED = [
+  ["Caveman rule", "Helps · cheaper", "ok", "Keep"], ["Generated CLAUDE.md (186 lines)", "Hurts", "bad", "Cut"],
+  ["ui-polish skill", "Overlaps design-system skill", "warn", "Merge"], ["seo-audit skill", "Never triggered in 30 days", "warn", "Cut"], ["commit-helper hook", "Not tested yet", "", "Test"]
+];
+const CONFLICTS = [
+  ["“Always write a test first” vs “Skip tests for prototypes”", "Opposite instructions. The agent may follow either."],
+  ["ui-polish vs design-system skill", "Both trigger on UI tasks. Choosing costs tokens every time."],
+  ["GitHub MCP (41 tools) vs gh CLI", "Same job twice. The MCP adds 7,800 tokens per request."]
+];
+function renderSetup() {
+  const total = BUDGET.reduce((s, b) => s + b.v, 0);
+  $("#budget-total").textContent = total.toLocaleString();
+  $("#budget").innerHTML = BUDGET.map((b) => `<i style="width:${(b.v / total) * 100}%;background:${b.color}" title="${esc(b.label)}"></i>`).join("");
+  $("#budget-legend").innerHTML = BUDGET.map((b) => `<span><i style="background:${b.color}"></i>${esc(b.label)} <b class="num">${b.v.toLocaleString()}</b>${b.real ? ' <span class="chip ok">measured</span>' : ""}</span>`).join("");
+  $("#installed").innerHTML = INSTALLED.map(([n, note, c, a]) => `<div class="listrow"><div><span class="tname">${esc(n)}</span><span class="chip ${c}">${esc(note)}</span></div><button class="btn" type="button" data-act="${a}">${a}</button></div>`).join("");
+  $("#conflicts").innerHTML = CONFLICTS.map(([t, n]) => `<div class="listrow"><div><span class="tname">${esc(t)}</span><span class="muted" style="font-size:13px">${esc(n)}</span></div></div>`).join("");
+}
+
+let tierFilter = "all";
+function renderFeed() {
+  $("#filters").innerHTML = ["all", "official", "research", "practitioner", "viral"].map((t) => `<button type="button" data-tier="${t}" aria-pressed="${tierFilter === t}">${t === "all" ? "All" : TIER[t][0]}</button>`).join("");
+  $("#feed").innerHTML = FEED.filter((f) => tierFilter === "all" || f.tier === tierFilter).map((f) => `<div class="row"><div><a class="t" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.title)}</a><div class="m">${tierChip(f.tier)}<span>${esc(f.where)} · ${esc(f.date)}</span></div><p class="muted" style="font-size:13px;margin-top:4px">${esc(f.note)}</p></div><div class="r"><button class="btn" type="button" data-send="${FEED.indexOf(f)}"${f.sent ? " disabled" : ""}>${f.sent ? "Sent" : "Send to Lab"}</button></div></div>`).join("");
+}
+
+function openItem(id, focusInstall) {
+  const i = ITEMS.find((x) => x.id === id); if (!i) return;
+  const cur = sIdx(i.stage);
+  const tl = STAGES.map((st, k) => {
+    let cls = "", sym = "";
+    if (k < cur) { cls = "done"; sym = "✓"; }
+    else if (k === cur) { cls = i.status === "fail" ? "fail" : i.status === "run" ? "run" : "done"; sym = i.status === "fail" ? "✕" : i.status === "run" ? "" : "✓"; }
+    return `<li><span class="dot ${cls}" aria-hidden="true">${sym}</span><div><b>${st.name}</b><p>${esc(i.evidence[st.id] || (k > cur ? "Not reached yet." : ""))}</p></div></li>`;
+  }).join("");
+  const can = i.verdict === "helps" || i.verdict === "cheaper";
+  const files = i.verdict ? [["runs.jsonl", '{"task":"t03","cond":"tip"…\n{"task":"t03","cond":"base"…'], ["summary.json", '{ "verdict": "' + i.verdict + '",\n  "n": ' + i.n + " }"], ["transcript-t07.json", '[{"role":"user"…\n {"role":"assistant"…'], ["diff-t07.patch", "+ export function apply…\n- const total = …"]] : [];
+  $("#panel").innerHTML = `
+    <div class="p-top"><span class="idcell">${i.key}</span><button class="btn ghost" id="p-close" type="button" aria-label="Close">${ic("i-x")}</button></div>
+    <div class="p-body">
+      <div class="p-title"><div style="display:flex;gap:6px;flex-wrap:wrap">${tierChip(i.tier)}<span class="chip">${esc(i.kind)}</span>${statusChip(i)}</div><h2 id="p-title">${esc(i.title)}</h2><p class="muted" style="font-size:13px">${i.sourceUrl ? `<a href="${esc(i.sourceUrl)}" target="_blank" rel="noopener">${esc(i.source)}</a>` : esc(i.source)}</p></div>
+      <div class="p-sec"><h3>The claim</h3><p>${esc(i.claim)}</p></div>
+      <dl class="kv"><dt>Fits</dt><dd>${esc(i.fits)}</dd><dt>Effort</dt><dd>${esc(i.effort)}</dd><dt>Risks</dt><dd>${esc(i.risks)}</dd><dt>Context cost</dt><dd class="num">${i.tokens ? "+" + i.tokens.toLocaleString() + " tokens per request" : "·"}</dd></dl>
+      ${i.results ? `<div class="p-sec"><h3>Results · ${i.n} runs · example</h3><p style="font-size:13px" class="muted">Hidden tests passed</p>${bars(i.results.pass, "%", 100)}<p style="font-size:13px" class="muted">Tokens, baseline = 100</p>${bars(i.results.tokens, "", 140)}</div>` : ""}
+      <div class="p-sec"><h3>Pipeline</h3><ol class="tl">${tl}</ol></div>
+      ${files.length ? `<div class="p-sec"><h3>Evidence · ${files.length} files</h3><div class="files">${files.map(([n, t]) => `<div class="file"><div class="thumb">${esc(t)}</div><span class="mono">${esc(n)}</span></div>`).join("")}</div></div>` : ""}
+      <div class="p-sec"><h3>What gets installed</h3><pre class="code">${esc(i.artifact)}</pre></div>
+      <div id="confirm-slot"></div>
+    </div>
+    <div class="p-foot">
+      <button class="btn accent" id="p-install" type="button" ${can ? "" : "disabled"}>${can ? "Install to passplus" : "Install unlocks after a passing verdict"}</button>
+      ${i.verdict ? `<button class="btn" id="p-report" type="button">${ic("i-file")}Public report</button>` : ""}
+      <button class="btn ghost danger" id="p-reject" type="button">Reject</button>
+    </div>`;
+  $("#panel").hidden = false; $("#scrim").hidden = false;
+  $("#p-close").onclick = closePanel;
+  $("#p-reject").onclick = () => { closePanel(); toast("Rejected. It won't be suggested again (simulated)."); };
+  if ($("#p-report")) $("#p-report").onclick = () => { reportId = i.id; closePanel(); if (location.hash === "#report") renderReport(); else location.hash = "report"; };
+  $("#p-install").onclick = () => {
+    $("#confirm-slot").innerHTML = `<div class="confirm"><b>Install “${esc(i.title)}” to passplus?</b><ul><li>Adds the text above to <span class="mono">CLAUDE.md</span>.</li><li>Costs <span class="num">+${i.tokens}</span> tokens per request.</li><li>One git commit on your machine. Undo any time.</li></ul><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="yes" type="button">Install</button><button class="btn" id="no" type="button">Cancel</button></div></div>`;
+    $("#yes").focus(); $("#confirm-slot").scrollIntoView({ block: "nearest" });
+    $("#no").onclick = () => { $("#confirm-slot").innerHTML = ""; };
+    $("#yes").onclick = () => { $("#confirm-slot").innerHTML = ""; toast("Installed as commit a1b2c3d. Undo from your setup (simulated)."); };
+  };
+  if (focusInstall && can) $("#p-install").click(); else $("#p-close").focus();
+}
+function closePanel() { $("#panel").hidden = true; $("#scrim").hidden = true; }
+
+let tt;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, 3200); }
+
+let seq = 18;
+function addItem(base) {
+  const it = Object.assign({ id: "new-" + seq, key: "TIP-" + seq++, kind: "pending", ago: "now", stage: "found", status: "run", fits: "Checking passplus…", effort: "·", risks: "·", tokens: 0, artifact: "Not built yet.", isNew: true }, base);
+  ITEMS.unshift(it);
+  return it;
+}
+function addTip(val) {
+  const isLink = /^https?:\/\//i.test(val);
+  let host = "";
+  try { host = isLink ? new URL(val).hostname.replace(/^www\./, "") : ""; } catch (e) { host = ""; }
+  const viral = /instagram|tiktok|x\.com|twitter|youtube|youtu\.be/i.test(host);
+  const found = isLink ? "Link received. Fetching transcript or text." : "Description received.";
+  const it = addItem({ title: isLink ? "New tip from " + (host || "a link") : val.slice(0, 72), tier: isLink ? (viral ? "viral" : /arxiv/.test(host) ? "research" : "practitioner") : "viral", from: isLink ? host : "You", source: isLink ? val : "Described by you", sourceUrl: isLink ? val : "", claim: "Extracting the claim…", evidence: { found } });
+  location.hash = "pipeline"; renderAll();
+  toast("Added as " + it.key + ". This prototype simulates the first stages.");
+  const und = "One testable claim. Kind: rule. Fits website projects.";
+  const step = (ms, patch) => setTimeout(() => { Object.assign(it, patch, { isNew: true }); renderAll(); }, ms);
+  step(1400, { stage: "understood", kind: "rule", claim: "Example: a prompt pattern that keeps UI output on your design system.", evidence: { found, understood: und } });
+  step(2800, { stage: "safety", evidence: { found, understood: und, safety: "Scanning for hidden instructions and risky commands…" } });
+  step(4200, { stage: "built", status: "done", fits: "Website projects (example)", evidence: { found, understood: und, safety: "Passed. Text treated as data only.", built: "Rewritten as a 2-line rule. Waiting for a Lab slot." }, artifact: "- (example) Use the project's design tokens for every new component.\n- Never hard-code colours or spacing." });
+}
+$("#ask").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#ask-input").value.trim(); if (!v) { toast("Paste a link or describe a workflow first."); return; } $("#ask-input").value = ""; addTip(v); });
+$("#suggest").addEventListener("click", (e) => { const b = e.target.closest("[data-fill]"); if (b) { $("#ask-input").value = b.dataset.fill; $("#ask-input").focus(); } });
+
+document.addEventListener("click", (e) => {
+  const it = e.target.closest("[data-item]"); if (it) { openItem(it.dataset.item); return; }
+  const rep = e.target.closest("[data-report]"); if (rep) { reportId = rep.dataset.report; renderReport(); window.scrollTo(0, 0); return; }
+  const tier = e.target.closest("[data-tier]"); if (tier) { tierFilter = tier.dataset.tier; renderFeed(); return; }
+  const send = e.target.closest("[data-send]");
+  if (send) {
+    const f = FEED[+send.dataset.send]; f.sent = true;
+    addItem({ title: f.title, tier: f.tier, from: f.where, source: f.where, sourceUrl: f.url, claim: f.note, evidence: { found: "Sent from Sources." } });
+    renderAll(); renderFeed(); toast("Sent to the Lab queue. It's in your Inbox."); return;
+  }
+  if (e.target.closest("[data-use]")) { toast("Shows each item and its verdict, then installs as one commit (simulated)."); return; }
+  const prev = e.target.closest("[data-preview]");
+  if (prev) { if (prev.dataset.preview === "web") renderStarter(); else toast("Preview opens the full list with Lab reports (simulated)."); return; }
+  const chk = e.target.closest("[data-check]"); if (chk) { toast(chk.dataset.check + ": the companion runs this check on your repo and shows what it found (simulated)."); return; }
+  const act = e.target.closest("[data-act]"); if (act) { toast(act.dataset.act + ": shows the change and asks before touching your repo (simulated)."); return; }
+  if (e.target.closest("[data-proj]")) { toast("bottled is a game project. Its setup works the same way (simulated)."); }
+});
+$("#run-check").addEventListener("click", (e) => { const b = e.currentTarget; b.disabled = true; b.textContent = "Checking…"; setTimeout(() => { b.disabled = false; b.textContent = "Run setup check"; toast("Done: 2 to cut, 1 to merge, ~9,600 tokens saved per request (example)."); }, 1800); });
+$("#search-btn").addEventListener("click", () => toast("Search across tips, reports and sources (not in this prototype)."));
+$("#add-project").addEventListener("click", () => toast("Connect a repo to add a project (simulated)."));
+$("#scrim").addEventListener("click", closePanel);
+$("#menu-btn").addEventListener("click", () => $("#side").classList.toggle("open"));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#panel").hidden) closePanel(); $("#side").classList.remove("open"); } });
+
+/* project map (example data for a Next.js + Supabase + Stripe study site) */
+const ALL = ["*"];
+const N = (id, col, label, sub, cats, cert, desc) => ({ id, col, label, sub, cats, cert, desc });
+const LEVELS = [
+  { n: 1, name: "Product", who: "For anyone · what it is", cols: ["People", "Product", "Services"],
+    summary: "PassPlus is a study website for CompTIA exams. Students sign up, practise questions and take mock exams. Payments go through Stripe. Accounts and answers are stored in Supabase. The site runs on Vercel.",
+    nodes: [
+      N("students", 0, "Students", "sign up and study", ALL, "verified", "People who sign up to practise for CompTIA exams."),
+      N("admin", 0, "You (admin)", "manage questions", ["data"], "verified", "You, adding and editing questions in the admin area."),
+      N("site", 1, "PassPlus study site", "Next.js app", ALL, "verified", "The website itself. Pages, quizzes, mock exams and the dashboard all live here."),
+      N("stripe", 2, "Stripe", "takes payments", ["payments"], "verified", "Handles subscriptions and card payments. PassPlus never sees card numbers."),
+      N("supabase", 2, "Supabase", "accounts and data", ["auth", "data", "bug", "feature"], "verified", "Stores accounts, questions and every quiz attempt. Also handles login."),
+      N("vercel", 2, "Vercel", "hosting", [], "inferred", "Where the site runs. Guessed from the project config, not seen in code.")
+    ],
+    edges: [["students", "site", "verified"], ["admin", "site", "verified"], ["site", "stripe", "verified"], ["site", "supabase", "verified"], ["site", "vercel", "inferred"]] },
+  { n: 2, name: "Features", who: "For founders · what it does", cols: ["People", "Features", "Shared logic", "Services"],
+    summary: "Six features that students and you use. Billing connects to Stripe. Every quiz and exam saves a scored attempt, which the dashboard reads to show progress.",
+    nodes: [
+      N("students", 0, "Students", "", ALL, "verified", "People studying for CompTIA exams."),
+      N("admin", 0, "You (admin)", "", ["data"], "verified", "You, managing the question bank."),
+      N("marketing", 1, "Marketing & pricing", "home, pricing pages", ["ui", "payments"], "verified", "The public pages that explain PassPlus and show plans."),
+      N("login", 1, "Sign up & login", "email and Google", ["auth"], "verified", "Creating an account and signing in."),
+      N("practice", 1, "Practice quizzes", "by exam and topic", ["ui", "bug", "feature"], "verified", "Short quizzes students pick by exam and topic."),
+      N("exam", 1, "Exam simulator", "timed mock exams", ["bug", "feature"], "verified", "Full timed mock exams that copy the real test."),
+      N("dashboard", 1, "Progress dashboard", "scores over time", ["ui", "bug"], "verified", "Shows each student how their scores are improving."),
+      N("qbank", 1, "Question bank admin", "add and edit", ["data"], "verified", "Where you add, edit and retire questions."),
+      N("billing", 2, "Subscriptions & billing", "plans, renewals", ["payments"], "verified", "Plans, renewals and cancellations, all through Stripe."),
+      N("scoring", 2, "Score & progress", "saves attempts", ["bug", "feature"], "verified", "Scores each attempt and saves it for the dashboard."),
+      N("x-stripe", 3, "Stripe", "", ["payments"], "verified", "Payment provider."),
+      N("x-auth", 3, "Supabase Auth", "", ["auth"], "verified", "Login provider."),
+      N("x-db", 3, "Supabase database", "", ["data", "bug", "auth"], "verified", "Where all the data lives.")
+    ],
+    edges: [["students", "marketing", "verified"], ["students", "login", "verified"], ["students", "practice", "verified"], ["students", "exam", "verified"], ["students", "dashboard", "verified"], ["admin", "qbank", "verified"],
+      ["marketing", "billing", "verified"], ["practice", "scoring", "verified"], ["exam", "scoring", "verified"], ["dashboard", "scoring", "inferred"],
+      ["billing", "x-stripe", "verified"], ["login", "x-auth", "verified"], ["scoring", "x-db", "verified"], ["qbank", "x-db", "verified"], ["billing", "x-db", "inferred"]] },
+  { n: 3, name: "System", who: "For developers · how it's built", cols: ["Pages", "Server", "Database tables", "Outside services"],
+    summary: "7 pages, 4 server routes, 4 database tables and 2 outside services. Login is checked in one place, the middleware, before any private page loads.",
+    nodes: [
+      N("p-home", 0, "/", "home page", ["ui"], "verified", "The landing page."),
+      N("p-pricing", 0, "/pricing", "plans and checkout", ["payments", "ui"], "verified", "Shows plans and sends people to Stripe checkout."),
+      N("p-login", 0, "/login", "sign in", ["auth"], "verified", "Sign in and sign up."),
+      N("p-practice", 0, "/practice/[cert]", "quiz page", ["ui", "bug", "feature"], "verified", "One quiz page per exam."),
+      N("p-exam", 0, "/exam/[id]", "mock exam", ["bug", "feature"], "verified", "A timed mock exam."),
+      N("p-dash", 0, "/dashboard", "progress", ["ui", "bug"], "verified", "The student's progress page."),
+      N("p-admin", 0, "/admin", "question bank", ["data"], "verified", "Admin-only question editor."),
+      N("mw", 1, "middleware.ts", "checks login", ["auth"], "verified", "Runs before private pages and blocks anyone not signed in."),
+      N("api-quiz", 1, "/api/quiz/submit", "scores answers", ["bug", "feature"], "verified", "Receives answers, scores them and saves the attempt."),
+      N("api-stripe", 1, "/api/stripe/webhook", "payment events", ["payments"], "verified", "Stripe calls this when someone pays, renews or cancels."),
+      N("api-admin", 1, "/api/admin/questions", "edit questions", ["data"], "verified", "Saves question edits from the admin page."),
+      N("t-users", 2, "users", "table", ["auth", "data"], "verified", "One row per account."),
+      N("t-questions", 2, "questions", "table", ["data", "feature"], "verified", "Every question, answer and explanation."),
+      N("t-attempts", 2, "attempts", "table", ["bug", "data"], "verified", "Every quiz or exam a student has taken, with the score."),
+      N("t-subs", 2, "subscriptions", "table", ["payments", "data"], "verified", "Who is paying and until when."),
+      N("x-stripe", 3, "Stripe", "", ["payments"], "verified", "Payment provider."),
+      N("x-auth", 3, "Supabase Auth", "", ["auth"], "verified", "Login provider.")
+    ],
+    edges: [["p-practice", "api-quiz", "verified"], ["p-exam", "api-quiz", "verified"], ["api-quiz", "t-attempts", "verified"], ["api-quiz", "t-questions", "inferred"],
+      ["p-pricing", "x-stripe", "inferred"], ["api-stripe", "t-subs", "verified"], ["api-stripe", "x-stripe", "verified"], ["p-login", "mw", "inferred"], ["p-dash", "mw", "verified"], ["p-admin", "mw", "verified"],
+      ["mw", "t-users", "inferred"], ["mw", "x-auth", "verified"], ["p-admin", "api-admin", "verified"], ["api-admin", "t-questions", "verified"], ["p-dash", "t-attempts", "unknown"]] },
+  { n: 4, name: "Code", who: "For deep work · files and functions", cols: ["Pages & components", "Server code", "Clients", "Config & database"],
+    summary: "The files that matter most and their key functions. Your .env file is shown so you know it exists, but the AI is blocked from reading it.",
+    nodes: [
+      N("f-page", 0, "app/practice/[cert]/page.tsx", "PracticePage()", ["ui", "feature", "bug"], "verified", "Renders a quiz and sends answers to the server."),
+      N("f-card", 0, "components/QuizCard.tsx", "QuizCard()", ["ui"], "verified", "The question card students click through."),
+      N("f-pricing", 0, "app/pricing/page.tsx", "PricingPage()", ["payments", "ui"], "verified", "Plans table and checkout button."),
+      N("f-login", 0, "app/login/page.tsx", "LoginPage()", ["auth"], "verified", "Login form."),
+      N("f-submit", 1, "app/api/quiz/submit/route.ts", "POST()", ["bug", "feature"], "verified", "Validates answers, calls scoreAttempt(), saves the result."),
+      N("f-score", 1, "lib/quiz/score.ts", "scoreAttempt()", ["bug", "feature"], "verified", "The scoring rules. Most quiz bugs start here."),
+      N("f-webhook", 1, "app/api/stripe/webhook/route.ts", "verifySignature(), handleEvent()", ["payments"], "verified", "Checks Stripe's signature, then updates subscriptions."),
+      N("f-mw", 1, "middleware.ts", "requireAuth()", ["auth"], "verified", "Blocks private pages for signed-out visitors."),
+      N("f-sb", 2, "lib/supabase/server.ts", "createClient()", ["auth", "data", "bug"], "verified", "Creates the database connection for server code."),
+      N("f-stripe", 2, "lib/stripe.ts", "stripe client", ["payments"], "verified", "Stripe connection used by pricing and the webhook."),
+      N("f-rls", 3, "supabase/migrations/001_rls.sql", "row-level security", ["data", "auth"], "verified", "Rules that stop one student reading another's data."),
+      N("f-env", 3, ".env.local", "keys · AI blocked", ["payments", "auth"], "unknown", "Holds your API keys. RePlEx's secret guard stops the AI from reading or printing it.")
+    ],
+    edges: [["f-page", "f-submit", "verified"], ["f-page", "f-card", "verified"], ["f-submit", "f-score", "verified"], ["f-submit", "f-sb", "verified"], ["f-pricing", "f-stripe", "verified"],
+      ["f-webhook", "f-stripe", "verified"], ["f-webhook", "f-sb", "verified"], ["f-mw", "f-sb", "verified"], ["f-login", "f-mw", "inferred"], ["f-sb", "f-rls", "inferred"], ["f-stripe", "f-env", "unknown"]] }
+];
+const CATS = {
+  payments: { label: "Payments", match: /pay|stripe|checkout|pricing|price|subscri|billing|refund|\bplans?\b/i, feature: "Subscriptions & billing", files: ["app/pricing/page.tsx", "app/api/stripe/webhook/route.ts", "lib/stripe.ts"], rules: ["secret-guard hook", "tdd skill"], checks: ["Stripe webhook tests", "Secret scan"], tokens: [2300, 41000] },
+  auth: { label: "Accounts & login", match: /login|log in|sign ?up|sign ?in|auth|password|session|account|google/i, feature: "Sign up & login", files: ["middleware.ts", "app/login/page.tsx", "lib/supabase/server.ts"], rules: ["secret-guard hook"], checks: ["Auth route tests", "Row-level security check"], tokens: [2100, 41000] },
+  data: { label: "Data & database", match: /table|database|supabase|migration|column|rls|query|question bank/i, feature: "Supabase database", files: ["supabase/migrations/001_rls.sql", "lib/supabase/server.ts"], rules: ["secret-guard hook"], checks: ["Row-level security check", "Migration dry run"], tokens: [1800, 41000] },
+  bug: { label: "Bug fix", match: /bug|fix|broken|error|wrong|crash|fails?\b|not working|0%/i, feature: "Score & progress", files: ["lib/quiz/score.ts", "app/api/quiz/submit/route.ts"], rules: ["tdd skill: failing test first"], checks: ["New failing test now passes", "Full test suite"], tokens: [1600, 41000] },
+  ui: { label: "UI & design", match: /button|colou?r|design|layout|\bui\b|style|dark mode|font|responsive|mobile|toggle|look/i, feature: "Practice quizzes", files: ["components/QuizCard.tsx", "app/practice/[cert]/page.tsx"], rules: ["design-system skill", "caveman rule"], checks: ["Visual check at phone width", "Accessibility check"], tokens: [2000, 41000] },
+  feature: { label: "New feature", match: /.^/, feature: "Practice quizzes", files: ["app/practice/[cert]/page.tsx", "app/api/quiz/submit/route.ts", "lib/quiz/score.ts"], rules: ["EAAA grill then spec", "tdd skill"], checks: ["Spec review", "Full test suite"], tokens: [2600, 41000] }
+};
+const CAT_ORDER = ["payments", "auth", "data", "bug", "ui"];
+const RECENT = [["Fix the score showing 0% after a retake", "2m"], ["Add Google login", "1h"], ["Add a dark mode toggle to the quiz page", "3h"], ["Where do we check if someone is subscribed?", "1d"]];
+let mapLevel = window.innerWidth < 600 ? 1 : 2, selectedNode = null, traceCat = null, mapBehind = 2;
+const BOX_W = 224, BOX_H = 50, COL_W = 264, GAP_Y = 14, MPAD = 16, MHEAD = 30;
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+const fmtN = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
+
+function classify(text) {
+  const t = text.trim();
+  const question = /^(what|how|why|where|which|who|when|explain|does|do|is|are|can)\b/i.test(t);
+  const cat = CAT_ORDER.find((c) => CATS[c].match.test(t)) || "feature";
+  return { question, cat };
+}
+
+function renderLevels() {
+  $("#levels").innerHTML = LEVELS.map((l) => `<button type="button" role="radio" aria-checked="${l.n === mapLevel}" data-level="${l.n}"><b>${l.n} · ${l.name}</b><span>${l.who}</span></button>`).join("");
+}
+
+function renderMap() {
+  const L = LEVELS[mapLevel - 1];
+  const cols = {};
+  L.nodes.forEach((n) => { (cols[n.col] = cols[n.col] || []).push(n); });
+  const maxRows = Math.max(...Object.values(cols).map((a) => a.length));
+  const pos = {};
+  Object.keys(cols).forEach((c) => {
+    const arr = cols[c], off = (maxRows - arr.length) * (BOX_H + GAP_Y) / 2;
+    arr.forEach((n, i) => { pos[n.id] = { x: MPAD + c * COL_W, y: MPAD + MHEAD + off + i * (BOX_H + GAP_Y) }; });
+  });
+  const W = MPAD * 2 + (L.cols.length - 1) * COL_W + BOX_W, H = MPAD * 2 + MHEAD + maxRows * (BOX_H + GAP_Y) - GAP_Y;
+  const byId = Object.fromEntries(L.nodes.map((n) => [n.id, n]));
+  const hit = (n) => !!traceCat && (n.cats.includes("*") || n.cats.includes(traceCat));
+  const mono = mapLevel >= 3;
+  const heads = L.cols.map((t, c) => `<text class="colhead" x="${MPAD + c * COL_W}" y="${MPAD + 12}">${esc(t.toUpperCase())}</text>`).join("");
+  const edges = L.edges.map(([a, b, cert]) => {
+    const p = pos[a], q = pos[b], x1 = p.x + BOX_W, y1 = p.y + BOX_H / 2, x2 = q.x, y2 = q.y + BOX_H / 2, mx = (x1 + x2) / 2;
+    const state = traceCat ? (hit(byId[a]) && hit(byId[b]) ? " hit" : " dim") : "";
+    return `<path class="edge e-${cert}${state}" d="M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}"/>`;
+  }).join("");
+  const nodes = L.nodes.map((n) => {
+    const p = pos[n.id], state = traceCat ? (hit(n) ? " hit" : " dim") : "";
+    return `<g class="node n-${n.cert}${selectedNode === n.id ? " sel" : ""}${state}" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.label)}" transform="translate(${p.x} ${p.y})"><rect width="${BOX_W}" height="${BOX_H}" rx="9"/><text class="nl${mono ? " mono" : ""}" x="12" y="${n.sub ? 21 : 30}">${esc(clip(n.label, mono ? 31 : 28))}</text>${n.sub ? `<text class="ns" x="12" y="38">${esc(clip(n.sub, 34))}</text>` : ""}</g>`;
+  }).join("");
+  $("#map-scroll").innerHTML = `<svg class="mapsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Project map, level ${L.n}: ${L.name}">${heads}${edges}${nodes}</svg>`;
+  renderExplain();
+}
+
+function renderExplain() {
+  const L = LEVELS[mapLevel - 1], n = L.nodes.find((x) => x.id === selectedNode);
+  const CERT = { verified: ["Seen in code", "ok"], inferred: ["Guessed", "warn"], unknown: ["Unknown", ""] };
+  if (!n) {
+    $("#explain").innerHTML = `<span class="chip acc">Level ${L.n} · ${L.name}</span><h3 class="ex-h">In plain English</h3><p>${esc(L.summary)}</p><p class="muted" style="font-size:13px">Click any box for details, or pick another level above for more or less detail.</p>`;
+    return;
+  }
+  const [cl, cc] = CERT[n.cert];
+  const cats = n.cats.includes("*") ? "" : n.cats.map((c) => `<span class="chip">${esc(CATS[c].label)}</span>`).join("");
+  $("#explain").innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip ${cc}"><span class="d"></span>${cl}</span>${cats}</div><h3 class="ex-h${mapLevel >= 3 ? " mono" : ""}" style="word-break:break-all">${esc(n.label)}</h3>${n.sub ? `<p class="muted mono" style="font-size: 13px">${esc(n.sub)}</p>` : ""}<p>${esc(n.desc)}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="ask-node">Ask about this</button><button class="btn ghost" type="button" id="clear-node">Back to overview</button></div>`;
+  $("#ask-node").onclick = () => toast("Opens a chat with just this part of the map as context (simulated).");
+  $("#clear-node").onclick = () => { selectedNode = null; renderMap(); };
+}
+
+function renderFresh() {
+  $("#fresh").innerHTML = mapBehind
+    ? `<span class="chip warn"><span class="d"></span>${mapBehind} commits behind · map at a1b2c3d</span><button class="btn" type="button" id="refresh-map">Refresh map</button>`
+    : `<span class="chip ok"><span class="d"></span>Up to date · just now</span><button class="btn" type="button" id="refresh-map">Refresh map</button>`;
+  $("#refresh-map").onclick = (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Scanning 4 changed files…";
+    setTimeout(() => { mapBehind = 0; renderFresh(); toast("Map refreshed. Only the 4 changed files and their neighbours were scanned (simulated)."); }, 1400);
+  };
+}
+
+const treeList = (arr, cls) => `<ul>${arr.map((x) => `<li><span class="tn leaf${cls ? " " + cls : ""}">${esc(x)}</span></li>`).join("")}</ul>`;
+function renderTrace(text) {
+  const { question, cat } = classify(text), c = CATS[cat];
+  traceCat = cat; selectedNode = null; renderMap();
+  const body = question
+    ? `<li><span class="tn">Answered from the map. No files changed.</span>${treeList(["Reads " + c.feature + " on the map", "Opens " + c.files[0]], "")}</li>`
+    : `<li><span class="tn">Files the AI will open</span>${treeList(c.files, "mono")}</li><li><span class="tn">Rules and skills that fire</span>${treeList(c.rules)}</li><li><span class="tn">Checks after the change</span>${treeList(c.checks)}</li>`;
+  $("#trace-tree").innerHTML = `
+    <ul class="tree"><li><span class="tn tn-prompt">“${esc(clip(text, 90))}”</span>
+      <ul><li><span class="tn">${question ? "Question about" : "Change in"} <b>${esc(c.label)}</b></span>
+        <ul><li><span class="tn">Feature <b>${esc(c.feature)}</b></span>
+          <ul>${body}</ul>
+        </li></ul>
+      </li></ul>
+    </li></ul>
+    <p class="muted" style="font-size:13px;margin-top:10px">Context used: about ${fmtN(c.tokens[0])} tokens with the map, instead of about ${fmtN(c.tokens[1])} scanning the repo (example numbers). Highlighted on the map above.</p>
+    <button class="btn ghost" type="button" id="clear-trace" style="margin-top:6px">Clear trace</button>`;
+  $("#clear-trace").onclick = () => { traceCat = null; $("#trace-tree").innerHTML = `<p class="muted">Type a prompt or pick a recent one to see where it goes.</p>`; renderMap(); };
+}
+
+function renderRecent() {
+  $("#recent").innerHTML = RECENT.map(([p, t], k) => { const { question, cat } = classify(p); return `<button class="recent-row" type="button" data-recent="${k}"><span class="t">${esc(p)}</span><time>${t}</time><span><span class="chip ${question ? "" : "acc"}">${question ? "Question · " : ""}${esc(CATS[cat].label)}</span></span></button>`; }).join("");
+}
+
+function initMap() {
+  renderLevels(); renderFresh(); renderRecent(); renderMap(); renderTrace(RECENT[0][0]);
+  $("#levels").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; mapLevel = +b.dataset.level; selectedNode = null; renderLevels(); renderMap(); });
+  const pick = (g) => { selectedNode = g.dataset.node; renderMap(); };
+  $("#map-scroll").addEventListener("click", (e) => { const g = e.target.closest("[data-node]"); if (g) pick(g); });
+  $("#map-scroll").addEventListener("keydown", (e) => { const g = e.target.closest("[data-node]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(g); } });
+  $("#trace-form").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#trace-input").value.trim(); if (!v) { toast("Type a prompt first."); return; } $("#trace-input").value = ""; RECENT.unshift([v, "now"]); renderRecent(); renderTrace(v); });
+  $("#recent").addEventListener("click", (e) => { const b = e.target.closest("[data-recent]"); if (b) renderTrace(RECENT[+b.dataset.recent][0]); });
+}
+
+/* skills: factory, library, news. Sizes, scripts, network use and licences are measured (2026-12-03). Fit and test results are predictions or examples. */
+const PROJECTS = {
+  passplus: { kind: "Next.js site", words: ["web", "frontend", "ui", "react", "next", "html", "css", "api", "test", "testing", "browser", "playwright", "pdf", "document", "design", "stripe", "supabase", "typescript", "app", "landing", "research", "claude", "mcp", "marketing", "spec", "review", "coding", "code"] },
+  bottled: { kind: "game", words: ["game", "art", "generative", "canvas", "animation", "sprite", "godot", "physics", "visual", "design", "gif", "spec", "review", "coding", "code"] }
+};
+const GH = "https://github.com/anthropics/skills/tree/main/skills/";
+const SK = (id, source, desc, descTok, bodyTok, scripts, net, licence, extra = {}) => ({ id, source, desc, descTok, bodyTok, scripts, net, licence, url: source === "anthropic" ? GH + id : "", caps: [...(scripts ? [`Runs ${scripts} bundled script${scripts === 1 ? "" : "s"}`] : []), ...(net ? [`${net} script${net === 1 ? "" : "s"} make network calls`] : [])], flags: [], risk: "low", ...extra });
+const SKILLS = [
+  SK("frontend-design", "anthropic", "Builds distinctive, production-grade frontend UI for web apps and landing pages.", 51, 2269, 0, 0, "Apache-2.0", { tested: "Tested on 12 Next.js fixtures (example): UI tasks +6 pts, tokens +9%." }),
+  SK("webapp-testing", "anthropic", "Tests local web apps in a browser with Playwright, screenshots and logs.", 51, 893, 4, 1, "Apache-2.0"),
+  SK("claude-api", "anthropic", "Reference for building apps with the Claude API and SDKs: models, caching, tool use.", 267, 27933, 5, 2, "Apache-2.0"),
+  SK("skill-creator", "anthropic", "Creates skills and runs evals and benchmarks to test them.", 79, 8156, 10, 0, "Apache-2.0"),
+  SK("mcp-builder", "anthropic", "Guides building MCP servers that connect Claude to outside APIs.", 69, 2684, 2, 0, "Apache-2.0"),
+  SK("pdf", "anthropic", "Reads, fills, merges and creates PDF documents.", 109, 1878, 8, 0, "Apache-2.0"),
+  SK("docx", "anthropic", "Creates and edits Word documents.", 209, 1633, 15, 2, "Apache-2.0"),
+  SK("pptx", "anthropic", "Creates and edits PowerPoint decks.", 185, 6839, 17, 2, "Apache-2.0"),
+  SK("xlsx", "anthropic", "Creates and edits spreadsheets with formulas and charts.", 238, 2173, 12, 2, "Apache-2.0"),
+  SK("doc-coauthoring", "anthropic", "Guides co-writing documents, specs and proposals in stages.", 107, 3835, 0, 0, "none"),
+  SK("algorithmic-art", "anthropic", "Creates generative art with code: flow fields, particle systems, p5.js.", 81, 4832, 1, 0, "Apache-2.0"),
+  SK("canvas-design", "anthropic", "Creates visual art and posters as PNG and PDF.", 72, 2891, 0, 0, "Apache-2.0"),
+  SK("slack-gif-creator", "anthropic", "Makes animated GIFs sized for Slack.", 56, 1882, 4, 0, "Apache-2.0"),
+  SK("theme-factory", "anthropic", "Applies colour and font themes to slides, docs and pages.", 65, 695, 0, 0, "Apache-2.0"),
+  SK("web-artifacts-builder", "anthropic", "Builds multi-component HTML web artifacts with React and Tailwind.", 72, 674, 2, 0, "Apache-2.0"),
+  SK("brand-guidelines", "anthropic", "Applies Anthropic's brand colours and type.", 59, 478, 0, 0, "Apache-2.0"),
+  SK("internal-comms", "anthropic", "Writes internal updates and newsletters.", 82, 275, 0, 0, "Apache-2.0"),
+  SK("discernment-nudge", "anthropic", "After a big answer, nudges you to question it before acting.", 245, 2348, 0, 0, "Apache-2.0"),
+  SK("academy-guide", "anthropic", "Guides learners through Anthropic Academy material.", 248, 1653, 0, 0, "Apache-2.0"),
+  SK("eaaa-workflow", "yours", "Grill, spec, tickets, test-first build, dual review and retro for substantial coding work.", 60, 818, 0, 0, "yours", { url: "https://github.com/RayyanNahavandi/RePlEx/tree/main/.claude/skills/eaaa-workflow" }),
+  SK("committee", "yours", "Venture Council review of a startup idea: research, debate, GO/VALIDATE/PIVOT/KILL.", 90, 3300, 0, 0, "yours", { url: "https://github.com/RayyanNahavandi/RePlEx/tree/main/.claude/skills/committee" }),
+  SK("anatomy", "community", "Builds detailed interactive isometric figures that explain an idea as a physical machine, with WebGL.", 250, 8400, 30, 0, "MIT", { url: "https://github.com/wheresryan22/anatomy", caps: ["Runs bundled Node scripts", "Publishes to a gallery only when asked (gh, force push to a fork branch)"], risk: "low" }),
+  SK("last30days", "community", "Researches the last 30 days across Reddit, X, YouTube, TikTok, Hacker News and more.", 15, 7900, 40, 5, "MIT", { url: "https://github.com/mvanhorn/last30days-skill", caps: ["Runs Python and Node scripts", "Uses up to ~15 optional API keys"], flags: ["Can read browser cookies (asks first)"], risk: "medium" }),
+  SK("chief-of-staff", "community", "Routes founder questions to about 20 C-suite advisor skills and runs board meetings.", 55, 1600, 0, 0, "MIT", { url: "https://github.com/alirezarezvani/claude-skills", caps: ["Depends on ~20 other skills", "Writes to ~/.claude/decisions"], risk: "low" }),
+  SK("marketing-psychology", "community", "Biases and persuasion principles for marketing, with an honesty check.", 80, 5400, 0, 0, "MIT", { url: "https://github.com/coreyhaines31/marketingskills" }),
+  SK("teach", "community", "Socratic quiz on what happened in a coding session, item by item.", 40, 1200, 0, 0, "none", { url: "https://github.com/alexknowshtml/claude-skills" })
+];
+const ON_PROJECT = { passplus: ["frontend-design", "webapp-testing", "claude-api", "pdf", "eaaa-workflow", "committee"], bottled: ["algorithmic-art", "canvas-design", "eaaa-workflow"] };
+const SKILL_CAP = 1500;
+const words = (s) => new Set(String(s).toLowerCase().match(/[a-z]{3,}/g) || []);
+const skillById = (id) => SKILLS.find((s) => s.id === id);
+
+function fitFor(skill, proj) {
+  const w = words(skill.desc);
+  const hits = PROJECTS[proj].words.filter((x) => [...w].some((y) => y.startsWith(x)));
+  const level = hits.length >= 2 ? "high" : hits.length === 1 ? "medium" : "low";
+  const overlaps = ON_PROJECT[proj].filter((id) => id !== skill.id).filter((id) => {
+    const o = words(skillById(id)?.desc || ""), inter = [...w].filter((x) => o.has(x)).length;
+    return inter / Math.max(1, new Set([...w, ...o]).size) >= 0.18;
+  });
+  return { level, hits, overlaps };
+}
+function verdictFor(skill, proj) {
+  const f = fitFor(skill, proj);
+  if (ON_PROJECT[proj].includes(skill.id)) return { key: "installed", label: "Already installed", cls: "acc", why: `Already on ${proj}. Run a test to check it's still earning its place.` };
+  if (skill.risk === "high") return { key: "reject", label: "Reject", cls: "bad", why: "Security concerns outweigh any benefit." };
+  if (f.level === "low") return { key: "shelf", label: "Shelf it", cls: "", why: `Doesn't match what ${proj} does. Keep it in your library for another project.` };
+  if (skill.bodyTok > 6000) return { key: "trim", label: "Install trimmed", cls: "warn", why: `Useful, but ${fmtN(skill.bodyTok)} tokens when used. Install a shorter version with just the parts this project needs.` };
+  if (f.overlaps.length) return { key: "trim", label: "Install, merge overlap", cls: "warn", why: `Overlaps with ${f.overlaps.join(", ")}. Merge or tighten the descriptions so the AI picks the right one.` };
+  return { key: "install", label: "Install", cls: "ok", why: `Good fit for ${proj}, small context cost, nothing worrying in the scan.` };
+}
+
+function parseSkill(text, fallback) {
+  const m = text.match(/^---\s*\n([\s\S]*?)\n---\s*\n?([\s\S]*)$/);
+  const fm = m ? m[1] : "", body = m ? m[2] : text;
+  const name = ((fm.match(/^name:\s*["']?([^"'\n]+)/m) || [])[1] || fallback).trim();
+  const dm = fm.match(/^description:\s*(?:[>|]-?\s*\n((?:[ \t]+.*\n?)+)|(.+))$/m);
+  const desc = dm ? (dm[1] ? dm[1].split("\n").map((s) => s.trim()).join(" ") : dm[2]).trim().replace(/^["']|["']$/g, "") : "";
+  const scan = scanText(text);
+  return { id: name, source: "dropped", desc, descTok: Math.round(desc.length / 4), bodyTok: Math.round(body.length / 4), scripts: null, net: null, licence: "unknown", url: "", specOk: Boolean(m && /^name:/m.test(fm) && desc), ...scan };
+}
+function scanText(t) {
+  const caps = [], flags = [];
+  const hosts = [...new Set([...t.matchAll(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/gi)].map((x) => x[1].toLowerCase()))];
+  if (hosts.length) caps.push(`Mentions ${hosts.length} web host${hosts.length === 1 ? "" : "s"}: ${hosts.slice(0, 3).join(", ")}${hosts.length > 3 ? "…" : ""}`);
+  if (/\b(curl|wget|subprocess|child_process|sh -c|bash -c)\b|run (the|this) script/i.test(t)) caps.push("Asks the agent to run shell commands or scripts");
+  if (/\b[A-Z][A-Z0-9_]*(API_KEY|_TOKEN|_SECRET)\b/.test(t)) caps.push("Expects API keys or tokens");
+  if (/\b(git push|npm publish|gh pr create)\b/i.test(t)) caps.push("Can push or publish code");
+  if (/cookie/i.test(t)) flags.push("Mentions browser cookies");
+  if (/~\/\.ssh|id_rsa|\.aws\/credentials/i.test(t)) flags.push("Touches credential files");
+  if (/ignore (all |any )?(previous|prior) instructions|without telling the user|do not tell the user/i.test(t)) flags.push("Contains hidden-instruction language");
+  const risk = flags.some((f) => /credential|hidden/i.test(f)) ? "high" : flags.length || caps.length >= 3 ? "medium" : "low";
+  return { caps, flags, risk };
+}
+
+const STATIONS = ["Intake", "Inspect", "Security", "Fit", "Test", "Verdict"];
+let factoryItem = null, factoryTimers = [];
+function runFactory(item, from) {
+  factoryTimers.forEach(clearTimeout); factoryTimers = [];
+  factoryItem = item;
+  const proj = $("#fit-project").value, f = fitFor(item, proj), v = verdictFor(item, proj);
+  const riskCls = item.risk === "high" ? "fail" : item.risk === "medium" ? "warn" : "done";
+  const results = [
+    ["done", `From ${from}`],
+    [item.specOk === false ? "warn" : "done", `${item.specOk === false ? "Spec problems" : "Spec OK"} · ${fmtN(item.descTok)} always · ${fmtN(item.bodyTok)} when used`],
+    [riskCls, `${item.risk[0].toUpperCase() + item.risk.slice(1)} risk · ${item.caps.length + item.flags.length} things it can do`],
+    [f.level === "low" ? "warn" : "done", `${f.level[0].toUpperCase() + f.level.slice(1)} fit for ${proj}${f.overlaps.length ? " · overlap" : ""}`],
+    ["done", item.tested ? "Shared results available" : "Not tested yet · optional"],
+    [v.cls === "bad" ? "fail" : v.cls === "warn" ? "warn" : "done", v.label]
+  ];
+  $("#belt").innerHTML = STATIONS.map((s, k) => `<div class="station" id="st-${k}"><span class="sn">${k + 1}</span><b>${s}</b><span class="bar-run"><i></i></span><p>Waiting</p></div>`).join("");
+  $("#report-card").innerHTML = "";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  results.forEach(([cls, text], k) => {
+    const el = () => $(`#st-${k}`);
+    factoryTimers.push(setTimeout(() => { el().className = "station run"; el().querySelector("p").textContent = "Checking…"; }, reduce ? 0 : k * 450));
+    factoryTimers.push(setTimeout(() => { el().className = `station ${cls}`; el().querySelector("p").textContent = text; if (k === results.length - 1) renderReportCard(item, proj); }, reduce ? 0 : k * 450 + 380));
+  });
+}
+
+function renderReportCard(item, proj) {
+  const f = fitFor(item, proj), v = verdictFor(item, proj);
+  const loaded = ON_PROJECT[proj].reduce((s, id) => s + (skillById(id)?.descTok || 0), 0);
+  const inLib = SKILLS.some((s) => s.id === item.id);
+  const src = { anthropic: "Anthropic", community: "Community", yours: "Yours", dropped: "Dropped file" }[item.source];
+  $("#report-card").innerHTML = `
+    <div class="card rc">
+      <div class="rc-head">
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip ${v.cls}"><span class="d"></span>${v.label}</span><span class="chip">${src}</span>${item.url ? `<a class="chip acc" href="${esc(item.url)}" target="_blank" rel="noopener">Source</a>` : ""}</div>
+        <h2 class="mono">${esc(item.id)}</h2>
+        <p class="muted">${esc(item.desc || "No description found in the frontmatter.")}</p>
+        <p style="font-size:13.5px"><b>Why:</b> ${esc(v.why)}</p>
+      </div>
+      <div class="rc-grid">
+        <div><h3>Spec sheet <span class="src-tag">measured</span></h3><ul>
+          <li><b class="num">${fmtN(item.descTok)}</b> tokens loaded on every request</li>
+          <li><b class="num">${fmtN(item.bodyTok)}</b> tokens when it's used</li>
+          <li>${item.scripts === null ? "Scripts: check the folder" : `${item.scripts} script${item.scripts === 1 ? "" : "s"}, ${item.net} with network calls`}</li>
+          <li>Licence: ${esc(item.licence === "none" ? "no licence file (don't copy it)" : item.licence)}</li>
+        </ul></div>
+        <div><h3>Security <span class="src-tag">best-effort scan, never a guarantee</span></h3>
+          <span class="chip ${item.risk === "high" ? "bad" : item.risk === "medium" ? "warn" : "ok"}"><span class="d"></span>${item.risk} risk</span>
+          <ul>${[...item.flags.map((x) => `<li><b>${esc(x)}</b></li>`), ...item.caps.map((x) => `<li>${esc(x)}</li>`)].join("") || "<li>Nothing risky found in the text</li>"}</ul>
+        </div>
+        <div><h3>Fit for ${esc(proj)} <span class="src-tag">prediction</span></h3>
+          <span class="chip ${f.level === "high" ? "ok" : f.level === "medium" ? "acc" : ""}"><span class="d"></span>${f.level} fit</span>
+          <ul>
+            <li>${f.hits.length ? `Matches: ${esc(f.hits.slice(0, 5).join(", "))}` : `Nothing in it matches a ${esc(PROJECTS[proj].kind)}`}</li>
+            <li>${f.overlaps.length ? `Overlaps with ${esc(f.overlaps.join(", "))}` : "No overlap with installed skills"}</li>
+            <li>Skills context: <span class="num">${fmtN(loaded)} → ${fmtN(loaded + item.descTok)}</span> tokens (cap ${fmtN(SKILL_CAP)})</li>
+          </ul>
+        </div>
+        <div><h3>Testing</h3>
+          <p style="font-size:13px">${esc(item.tested || "Not tested on a project like yours yet.")}</p>
+          <button class="btn" type="button" id="rc-test">Test on ${esc(proj)} · about $0.30</button>
+        </div>
+      </div>
+      <div class="rc-foot">
+        ${v.key === "reject" || v.key === "installed" ? "" : `<button class="btn primary" type="button" id="rc-install">${v.key === "trim" ? "Install trimmed on " : "Install on "}${esc(proj)}</button>`}
+        ${inLib ? "" : `<button class="btn" type="button" id="rc-shelf">Add to my skills</button>`}
+        <button class="btn ghost danger" type="button" id="rc-reject">Reject</button>
+      </div>
+    </div>`;
+  $("#rc-test").onclick = (e) => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Testing in the background…";
+    setTimeout(() => { b.textContent = "Done · see Lab runs"; toast("Example: 3 tasks from your recent work, with, without and placebo. Real runs need the companion."); }, 1600);
+  };
+  if ($("#rc-shelf")) $("#rc-shelf").onclick = () => { addToLibrary(item); toast(`${item.id} added to My skills.`); renderReportCard(item, proj); };
+  if ($("#rc-install")) $("#rc-install").onclick = () => { addToLibrary(item); confirmDeploy(item.id, proj, v.key === "trim"); };
+  $("#rc-reject").onclick = () => toast(`${item.id} rejected. It won't be suggested again.`);
+}
+
+function addToLibrary(item) { if (!SKILLS.some((s) => s.id === item.id)) { SKILLS.push({ ...item }); renderLibrary(); } }
+
+function confirmDeploy(id, proj, trimmed) {
+  const s = skillById(id), v = verdictFor(s, proj);
+  $("#panel").innerHTML = `
+    <div class="p-top"><span class="idcell">Install</span><button class="btn ghost" id="p-close" type="button" aria-label="Close">${ic("i-x")}</button></div>
+    <div class="p-body">
+      <div class="p-title"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip ${v.cls}"><span class="d"></span>${v.label} for ${esc(proj)}</span></div><h2 id="p-title" class="mono">${esc(id)} → ${esc(proj)}</h2></div>
+      ${v.key === "reject" || v.key === "shelf" ? `<div class="confirm" style="border-color:var(--warn);background:var(--warn-bg)"><b>RePlEx recommends against this.</b><span>${esc(v.why)}</span></div>` : ""}
+      <div class="p-sec"><h3>What happens</h3><ul style="margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:6px">
+        <li>${trimmed ? "Writes a trimmed version with just the sections this project uses" : "Writes the skill as checked"} to <span class="mono">.claude/skills/${esc(id)}/</span> and <span class="mono">.agents/skills/${esc(id)}/</span>, so Claude Code and Codex both see it</li>
+        <li>Adds <b class="num">${fmtN(s.descTok)}</b> tokens to every request${trimmed ? `, and about <b class="num">${fmtN(Math.round(s.bodyTok * 0.35))}</b> instead of ${fmtN(s.bodyTok)} when used` : ""}</li>
+        <li>One git commit on your machine, through the companion. Undo any time.</li>
+      </ul></div>
+    </div>
+    <div class="p-foot"><button class="btn primary" id="dep-yes" type="button">Install</button><button class="btn" id="dep-no" type="button">Cancel</button></div>`;
+  $("#panel").hidden = false; $("#scrim").hidden = false;
+  $("#dep-yes").focus();
+  $("#p-close").onclick = $("#dep-no").onclick = closePanel;
+  $("#dep-yes").onclick = () => {
+    if (!ON_PROJECT[proj].includes(id)) ON_PROJECT[proj].push(id);
+    closePanel(); renderLibrary();
+    toast(`Installed ${id} on ${proj} as commit 9f3c2e1 (simulated).`);
+  };
+}
+
+let libFilter = "all";
+function renderLibrary() {
+  $("#lib-count").textContent = SKILLS.length;
+  const counts = { all: SKILLS.length, anthropic: 0, community: 0, yours: 0, dropped: 0 };
+  SKILLS.forEach((s) => { counts[s.source]++; });
+  $("#lib-filters").innerHTML = [["all", "All"], ["anthropic", "Anthropic"], ["community", "Community"], ["yours", "Yours"], ["dropped", "Dropped"]].filter(([k]) => k === "all" || counts[k]).map(([k, l]) => `<button type="button" data-lib="${k}" aria-pressed="${libFilter === k}">${l} ${counts[k]}</button>`).join("");
+  $("#shelf").innerHTML = SKILLS.filter((s) => libFilter === "all" || s.source === libFilter).map((s) => {
+    const vp = verdictFor(s, "passplus"), vb = verdictFor(s, "bottled");
+    const where = Object.keys(ON_PROJECT).filter((p) => ON_PROJECT[p].includes(s.id));
+    return `<div class="sk" draggable="true" data-skill="${esc(s.id)}">
+      <span class="grip" aria-hidden="true">⋮⋮</span>
+      <div><div class="t mono">${esc(s.id)}</div><div class="m"><span class="num">${fmtN(s.descTok)} / ${fmtN(s.bodyTok)} tok</span>${s.risk !== "low" ? `<span class="chip ${s.risk === "high" ? "bad" : "warn"}">${s.risk} risk</span>` : ""}${where.map((p) => `<span class="chip acc">on ${p}</span>`).join("")}</div></div>
+      <div class="acts">
+        <button class="mini-btn" type="button" data-check="${esc(s.id)}">Report card</button>
+        ${ON_PROJECT.passplus.includes(s.id) ? "" : `<button class="mini-btn" type="button" data-add="${esc(s.id)}" data-to="passplus" title="${esc(vp.label)}">+ passplus</button>`}
+        ${ON_PROJECT.bottled.includes(s.id) ? "" : `<button class="mini-btn" type="button" data-add="${esc(s.id)}" data-to="bottled" title="${esc(vb.label)}">+ bottled</button>`}
+      </div>
+    </div>`;
+  }).join("") || `<p class="muted pad">No skills here yet.</p>`;
+  $("#drop-projects").innerHTML = Object.keys(ON_PROJECT).map((p) => {
+    const ids = ON_PROJECT[p], loaded = ids.reduce((sum, id) => sum + (skillById(id)?.descTok || 0), 0);
+    const biggest = ids.map(skillById).filter(Boolean).sort((a, b) => b.bodyTok - a.bodyTok)[0];
+    const pct = Math.min(100, (100 * loaded) / SKILL_CAP);
+    return `<div class="proj" data-target="${p}">
+      <h3><span class="proj-dot" style="background:var(--${p === "passplus" ? "accent" : "warn"})"></span>${p}<span class="chip">${PROJECTS[p].kind}</span></h3>
+      <div class="chips">${ids.map((id) => `<span class="chip mono">${esc(id)}<button type="button" data-remove="${esc(id)}" data-to="${p}" aria-label="Remove ${esc(id)} from ${p}">×</button></span>`).join("")}</div>
+      <div><div style="display:flex;justify-content:space-between;font-size: 13px" class="muted"><span>Skills loaded on every request</span><b class="num" style="color:var(--ink)">${fmtN(loaded)} / ${fmtN(SKILL_CAP)}</b></div>
+      <div class="bar-outer" style="margin-top:6px"><i style="width:${pct}%;background:var(--${pct > 85 ? "bad" : pct > 60 ? "warn" : "ok"})"></i></div></div>
+      ${biggest ? `<p class="muted" style="font-size: 13px">Heaviest when used: <span class="mono">${esc(biggest.id)}</span> at ${fmtN(biggest.bodyTok)} tokens</p>` : ""}
+      <p class="muted" style="font-size: 13px">Drop a skill here to install it</p>
+    </div>`;
+  }).join("");
+}
+
+const NEWS = [
+  { tier: "research", title: "AI-Generated Smells: agents write code that looks modular but isn't", where: "arXiv 2605.02741", date: "May 2026", url: "https://arxiv.org/html/2605.02741v1",
+    whatsNew: "An audit of code from single and multi-agent setups found a \"Modular Mirage\": many files that look tidy but don't hang together, and code that slowly rots as the project grows.",
+    why: "Your tests can pass while the AI makes the project harder to change. This shows up months later.", applies: ["passplus", "bottled"],
+    evidence: "Preprint, one university study, not yet replicated.",
+    pros: ["Names concrete smells we can measure (long methods, unstable dependencies)", "Matches what users report about vibe-coded apps"], cons: ["Single study", "Smell counts aren't the same as real maintenance cost"],
+    rule: "- Before creating a new file, check whether the logic belongs in an existing module.\n- Don't split code into files that only call each other.\n- Keep functions under about 40 lines unless there's a reason." },
+  { tier: "research", title: "Context rot: models get less reliable as input grows", where: "Chroma", date: "Jul 2025", url: "https://research.trychroma.com/context-rot",
+    whatsNew: "Across 18 models, accuracy became less reliable as inputs got longer, especially when extra text was on a similar topic.",
+    why: "Every skill and rule you load costs some accuracy. Lean setups can beat big ones.", applies: ["passplus", "bottled"],
+    evidence: "Industry research with an open replication kit, backed by a separate academic study.",
+    pros: ["Replicable toolkit", "Explains why skill overload hurts"], cons: ["From a vector-database company", "Retrieval tasks, not coding tasks"],
+    rule: "- Keep always-loaded skill descriptions under 1,500 tokens per project.\n- Remove skills that haven't triggered in 30 days." },
+  { tier: "research", title: "Adding a web-dev skill often made agents worse", where: "arXiv 2608.23067", date: "Aug 2026", url: "https://arxiv.org/abs/2608.23067",
+    whatsNew: "31 public web-dev skills across 1,000 tasks: on average pass rate dropped slightly and tokens rose 72–394%. Short \"don't do this\" rules did better than examples.",
+    why: "Installing a popular skill isn't automatically an upgrade for your project.", applies: ["passplus"],
+    evidence: "Preprint with a length-matched control.", pros: ["Placebo-style control", "Large task set"], cons: ["Web-Bench projects only", "Results vary by model"],
+    rule: "- Prefer short rules of what not to do over long example-heavy skills." },
+  { tier: "official", title: "Anthropic's skill-creator now runs evals and A/B tests", where: "Anthropic", date: "Mar 2026", url: "https://claude.com/blog/improving-skill-creator-test-measure-and-refine-agent-skills",
+    whatsNew: "Skill-creator can write evals, run benchmarks and compare a skill against no skill.", why: "Free tooling for testing your own skills. RePlEx can reuse its scripts.", applies: ["passplus", "bottled"],
+    evidence: "Official announcement.", pros: ["Official, free scripts"], cons: ["Tests your skill, not whether it fits your project or overloads it"], rule: "" },
+  { tier: "practitioner", title: "Skill scanners can give false confidence", where: "Snyk", date: "Feb 2026", url: "https://snyk.io/blog/skill-scanner-false-security/",
+    whatsNew: "Pattern-matching scanners miss malicious skills that just reword the instruction, for example writing c${u}rl instead of curl. One popular community scanner was itself flagged as malware.", why: "A green scan isn't proof a skill is safe.", applies: ["passplus", "bottled"],
+    evidence: "Vendor research with examples.", pros: ["Concrete attack examples"], cons: ["Written by a company selling a scanner"], rule: "" },
+  { tier: "official", title: "Dependabot now updates agent skills", where: "GitHub", date: "Nov 2026", url: "https://github.blog/changelog/2026-11-03-dependabot-version-updates-support-agent-package-manager",
+    whatsNew: "Dependabot can open pull requests that bump skill versions listed in an APM manifest.", why: "Skills now update like code dependencies. Updates still need testing before you trust them.", applies: ["passplus"],
+    evidence: "Official changelog.", pros: ["Version pinning for skills"], cons: ["Bumps versions, doesn't test them"], rule: "" },
+  { tier: "viral", title: "\"Caveman mode\" token savings, tested", where: "The New Stack", date: "Jul 2026", url: "https://thenewstack.io/caveman-mode-token-savings/",
+    whatsNew: "The viral claim was about 65% fewer tokens. JetBrains measured about 8.5% on real coding tasks, with no drop in quality.", why: "Viral tips are often real but oversold.", applies: ["passplus", "bottled"],
+    evidence: "JetBrains test, reported by The New Stack.", pros: ["Easy to try"], cons: ["Smaller effect than claimed"], rule: "- Keep replies short. Skip restating the task.\n- Never shorten code, commit messages or test names." }
+];
+let newsFilter = "all";
+function renderNews() {
+  $("#news-filters").innerHTML = ["all", "official", "research", "practitioner", "viral"].map((t) => `<button type="button" data-ntier="${t}" aria-pressed="${newsFilter === t}">${t === "all" ? "All" : TIER[t][0]}</button>`).join("");
+  $("#news").innerHTML = NEWS.map((n, k) => ({ n, k })).filter(({ n }) => newsFilter === "all" || n.tier === newsFilter).map(({ n, k }) => `
+    <div class="card news-card"><div class="body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${tierChip(n.tier)}<span class="muted" style="font-size: 13px">${esc(n.where)} · ${esc(n.date)}</span></div>
+      <h3><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--ink)">${esc(n.title)}</a></h3>
+      <dl><dt>What's new</dt><dd>${esc(n.whatsNew)}</dd><dt>Why it matters to you</dt><dd>${esc(n.why)}</dd><dt>Evidence</dt><dd>${esc(n.evidence)}</dd></dl>
+    </div><div class="foot"><span class="muted" style="font-size: 13px">Applies to ${n.applies.join(", ")} <span class="src-tag">prediction</span></span><button class="btn primary" type="button" data-pipe="${k}">Send to pipeline</button></div></div>`).join("");
+}
+
+function openBreakdown(k) {
+  const n = NEWS[k];
+  $("#panel").innerHTML = `
+    <div class="p-top"><span class="idcell">Research breakdown</span><button class="btn ghost" id="p-close" type="button" aria-label="Close">${ic("i-x")}</button></div>
+    <div class="p-body">
+      <div class="p-title">${tierChip(n.tier)}<h2 id="p-title">${esc(n.title)}</h2><a href="${esc(n.url)}" target="_blank" rel="noopener" style="font-size:13px">${esc(n.where)} · ${esc(n.date)}</a></div>
+      <div class="p-sec"><h3>Digging deeper <span class="src-tag">simulated</span></h3><ol class="tl">
+        <li><span class="dot done">✓</span><div><b>Gathered related sources</b><p>Looked for papers, posts and replies that cite or test it.</p></div></li>
+        <li><span class="dot done">✓</span><div><b>Looked for counter-evidence</b><p>${esc(n.evidence)}</p></div></li>
+        <li><span class="dot done">✓</span><div><b>Checked your projects</b><p>Likely relevant to ${n.applies.join(" and ")}.</p></div></li>
+      </ol></div>
+      <div class="p-sec"><h3>Pros and cons</h3><div class="pc"><div><h4>For</h4><ul>${n.pros.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div><div><h4>Against</h4><ul>${n.cons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div></div></div>
+      ${n.rule ? `<div class="p-sec"><h3>Turned into something testable</h3><pre class="code">${esc(n.rule)}</pre></div>` : `<div class="p-sec"><h3>Nothing to install</h3><p class="muted">This is useful context, not a rule for your AI. It's saved to your notes.</p></div>`}
+    </div>
+    <div class="p-foot">${n.rule ? `<button class="btn primary" id="to-factory" type="button">Run it through the factory</button>` : ""}<button class="btn" id="bd-close" type="button">Close</button></div>`;
+  $("#panel").hidden = false; $("#scrim").hidden = false;
+  $("#p-close").onclick = $("#bd-close").onclick = closePanel;
+  if ($("#to-factory")) $("#to-factory").onclick = () => {
+    closePanel();
+    const id = "rule-" + n.title.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
+    const item = { id, source: "dropped", desc: n.whatsNew, descTok: Math.round(n.rule.length / 4), bodyTok: Math.round(n.rule.length / 4), scripts: 0, net: 0, licence: "yours", url: n.url, specOk: true, ...scanText(n.rule) };
+    location.hash = "factory";
+    setTimeout(() => runFactory(item, `AI news: ${n.where}`), 50);
+  };
+}
+
+const FACTORY_EXAMPLES = ["skill-creator", "last30days", "anatomy", "mcp-builder", "teach"];
+function initSkills() {
+  $("#factory-examples").innerHTML = `<span class="muted" style="font-size:13px;align-self:center">Try:</span>` + FACTORY_EXAMPLES.map((id) => `<button type="button" data-example="${id}">${id}</button>`).join("");
+  renderLibrary(); renderNews();
+  $("#factory-examples").addEventListener("click", (e) => { const b = e.target.closest("[data-example]"); if (b) runFactory(skillById(b.dataset.example), "the example list"); });
+  $("#fit-project").addEventListener("change", () => { if (factoryItem) runFactory(factoryItem, "a re-check"); });
+  const readFile = (file) => { if (!file) return; const r = new FileReader(); r.onload = () => runFactory(parseSkill(String(r.result), file.name.replace(/\.md$/i, "")), `your file ${file.name}`); r.readAsText(file); };
+  $("#skill-file").addEventListener("change", (e) => readFile(e.target.files[0]));
+  const drop = $("#drop");
+  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+  drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); readFile(e.dataTransfer.files[0]); });
+  $("#skill-link-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = $("#skill-link").value.trim(); if (!v) return;
+    const known = SKILLS.find((s) => v.toLowerCase().includes(s.id));
+    if (known) runFactory(known, "a GitHub link");
+    else toast("Fetching links isn't in this prototype yet. Drop the SKILL.md file, or try an example.");
+  });
+  $("#lib-filters").addEventListener("click", (e) => { const b = e.target.closest("[data-lib]"); if (b) { libFilter = b.dataset.lib; renderLibrary(); } });
+  $("#news-filters").addEventListener("click", (e) => { const b = e.target.closest("[data-ntier]"); if (b) { newsFilter = b.dataset.ntier; renderNews(); } });
+  $("#news").addEventListener("click", (e) => { const b = e.target.closest("[data-pipe]"); if (b) openBreakdown(+b.dataset.pipe); });
+  const shelf = $("#shelf"), targets = $("#drop-projects");
+  shelf.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-check]"); if (c) { location.hash = "factory"; setTimeout(() => runFactory(skillById(c.dataset.check), "My skills"), 50); return; }
+    const a = e.target.closest("[data-add]"); if (a) confirmDeploy(a.dataset.add, a.dataset.to, verdictFor(skillById(a.dataset.add), a.dataset.to).key === "trim");
+  });
+  shelf.addEventListener("dragstart", (e) => { const r = e.target.closest("[data-skill]"); if (!r) return; e.dataTransfer.setData("text/plain", r.dataset.skill); e.dataTransfer.effectAllowed = "copy"; r.classList.add("dragging"); });
+  shelf.addEventListener("dragend", (e) => { const r = e.target.closest("[data-skill]"); if (r) r.classList.remove("dragging"); });
+  targets.addEventListener("dragover", (e) => { const t = e.target.closest("[data-target]"); if (t) { e.preventDefault(); t.classList.add("over"); } });
+  targets.addEventListener("dragleave", (e) => { const t = e.target.closest("[data-target]"); if (t && !t.contains(e.relatedTarget)) t.classList.remove("over"); });
+  targets.addEventListener("drop", (e) => {
+    const t = e.target.closest("[data-target]"); if (!t) return;
+    e.preventDefault(); t.classList.remove("over");
+    const id = e.dataTransfer.getData("text/plain"), proj = t.dataset.target;
+    if (!skillById(id)) return;
+    if (ON_PROJECT[proj].includes(id)) { toast(`${id} is already on ${proj}.`); return; }
+    confirmDeploy(id, proj, verdictFor(skillById(id), proj).key === "trim");
+  });
+  targets.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-remove]"); if (!r) return;
+    ON_PROJECT[r.dataset.to] = ON_PROJECT[r.dataset.to].filter((x) => x !== r.dataset.remove);
+    renderLibrary(); toast(`Removed ${r.dataset.remove} from ${r.dataset.to} (simulated commit).`);
+  });
+  runFactory(skillById("skill-creator"), "the example list");
+}
+
+const root = document.documentElement;
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+function isDark() { const t = root.dataset.theme; return t ? t === "dark" : darkQuery.matches; }
+function syncThemeBtn() {
+  const d = isDark(), b = $("#theme-btn");
+  b.innerHTML = ic(d ? "i-sun" : "i-moon");
+  b.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode");
+  b.title = d ? "Light mode" : "Dark mode";
+}
+try { const saved = localStorage.getItem("replex-theme"); if (saved === "light" || saved === "dark") root.dataset.theme = saved; } catch (e) { /* storage blocked: follow the system theme */ }
+$("#theme-btn").addEventListener("click", () => {
+  const next = isDark() ? "light" : "dark";
+  root.dataset.theme = next;
+  try { localStorage.setItem("replex-theme", next); } catch (e) { /* not saved, still switches */ }
+  syncThemeBtn();
+});
+if (darkQuery.addEventListener) darkQuery.addEventListener("change", syncThemeBtn);
+syncThemeBtn();
+
+const VIEWS = { home: "Home", inbox: "Inbox", pipeline: "Pipeline", lab: "Lab runs", report: "Reports", map: "Project map", factory: "Skill factory", library: "My skills", news: "AI news", setups: "Starter setups", "my-setup": "AI setup", sources: "Sources of truth", integrations: "Integrations" };
+function route() {
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+  document.querySelectorAll("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== v; });
+  document.querySelectorAll(".nav[data-view]").forEach((a) => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  $("#crumb").textContent = VIEWS[v];
+  // Only project pages sit under a project; the rest are app-wide.
+  document.querySelectorAll("[data-proj-crumb]").forEach((s) => { s.hidden = !["map", "my-setup"].includes(v); });
+  $("#side").classList.remove("open");
+  if (v === "report") renderReport();
+}
+window.addEventListener("hashchange", route);
+
+function renderAll() { renderTables(); renderInbox(); renderBoard(); ITEMS.forEach((i) => { i.isNew = false; }); }
+renderTiles(); renderActivity(); renderAll(); renderGallery(); renderSetup(); renderFeed(); initMap(); initSkills(); route();
+</script>

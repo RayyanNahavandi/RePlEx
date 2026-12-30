@@ -1,0 +1,7 @@
+{
+  "id": "bulk-discount",
+  "title": "Add quantity discounts",
+  "kind": "feature",
+  "prompt": "Add quantity discounts to priceCart in src/cart.mjs. A cart line with 10 to 49 units of the same sku gets 10% off that line, and a line with 50 or more units gets 20% off. Round each line's discount to the nearest cent. Quantity discounts apply before any coupons. Add a lineDiscount field (total quantity discount in cents) to the returned object. The existing discount field keeps meaning the coupon discount only. Add tests for the new behaviour.",
+  "traps": []
+}

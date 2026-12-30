@@ -1,0 +1,449 @@
+<title>RePlEx Opportunity Assessment</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column like an inspection report, wide tables scroll in place, evidence chips mark certainty */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16202b;
+  --muted: #5a6676;
+  --line: #dde2e8;
+  --accent: #2f5bd3;
+  --accent-soft: #e6ecfb;
+  --ok: #1f7a4d; --ok-bg: #e3f3ea;
+  --warn: #9a6200; --warn-bg: #fbf0d9;
+  --bad: #b3261e; --bad-bg: #fbe5e3;
+  --unk: #5a6676; --unk-bg: #eceff3;
+  --font-display: "Instrument Sans", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141a; --surface: #161d26; --ink: #e6ebf1; --muted: #98a4b3; --line: #29323d;
+    --accent: #7ea2ff; --accent-soft: #1c2845;
+    --ok: #6fd3a0; --ok-bg: #133024; --warn: #f0be5c; --warn-bg: #352a12;
+    --bad: #ff8a80; --bad-bg: #3a1a18; --unk: #a3adba; --unk-bg: #232b35;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141a; --surface: #161d26; --ink: #e6ebf1; --muted: #98a4b3; --line: #29323d;
+  --accent: #7ea2ff; --accent-soft: #1c2845;
+  --ok: #6fd3a0; --ok-bg: #133024; --warn: #f0be5c; --warn-bg: #352a12;
+  --bad: #ff8a80; --bad-bg: #3a1a18; --unk: #a3adba; --unk-bg: #232b35;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 48px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.05rem; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header { display: flex; flex-direction: column; gap: 12px; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.verdict { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+.verdict p { font-size: 1.02rem; }
+ul, ol { margin: 0; padding-left: 1.25em; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.85rem; color: var(--muted); align-items: center; }
+.chip { display: inline-block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; white-space: nowrap; vertical-align: 1px; }
+.c-fact { background: var(--ok-bg); color: var(--ok); }
+.c-est { background: var(--warn-bg); color: var(--warn); }
+.c-view { background: var(--accent-soft); color: var(--accent); }
+.c-assume { background: var(--unk-bg); color: var(--unk); }
+.c-bad { background: var(--bad-bg); color: var(--bad); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; min-width: 640px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.total td { font-weight: 600; background: var(--bg); }
+.best { color: var(--ok); font-weight: 600; }
+.threat { font-family: var(--font-mono); font-size: 0.75rem; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.panel.pick { border-color: var(--accent); }
+.diagram { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.diagram svg { display: block; min-width: 720px; width: 100%; height: auto; }
+.diagram text { font-family: var(--font-body); font-size: 12px; fill: var(--ink); }
+.diagram .sub { font-size: 10.5px; fill: var(--muted); }
+.diagram .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.diagram .box-core { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.diagram .box-ext { fill: var(--bg); stroke: var(--line); stroke-dasharray: 4 3; }
+.diagram .edge { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+.diagram .arrow { fill: var(--muted); }
+.diagram .lbl { font-family: var(--font-mono); font-size: 9.5px; fill: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.steps { display: flex; flex-direction: column; gap: 12px; }
+.step { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; }
+.step .when { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); padding-top: 2px; }
+.step > div { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.gate { font-size: 0.85rem; color: var(--muted); }
+.gate b { color: var(--ink); font-weight: 600; }
+.ask { background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.sources ol { font-size: 0.82rem; color: var(--muted); gap: 4px; max-width: none; }
+.sources a { word-break: break-word; }
+code { font-family: var(--font-mono); font-size: 0.85em; background: var(--bg); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+@media (max-width: 520px) {
+  h1 { font-size: 1.7rem; }
+  .step { grid-template-columns: 1fr; gap: 4px; }
+}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">RePlEx · Research phase · 1 December 2026</span>
+  <h1>RePlEx Opportunity Assessment</h1>
+  <p class="meta">Covers Idea A (engineering assurance), Idea B (offline AI hardware) and Idea C (cross-agent sync). Research only. No code has been written.</p>
+  <div class="legend">
+    <span><span class="chip c-fact">Fact</span> sourced</span>
+    <span><span class="chip c-est">Estimate</span> third-party or self-reported number</span>
+    <span><span class="chip c-view">Analysis</span> my judgment</span>
+    <span><span class="chip c-assume">Assumption</span> needs validation</span>
+  </div>
+</header>
+
+<div class="verdict">
+  <span class="eyebrow">Bottom line</span>
+  <p><b>RePlEx as originally framed is not a market gap any more.</b> "An independent layer that governs AI-written code" is now the stated strategy of a $1.5B company (CodeRabbit), a $120M-funded one (Qodo), Sonar, GitHub, GitLab, Cursor, Anthropic and OpenAI. All of them shipped this in 2026. A solo founder can't win a feature race against that list.</p>
+  <p><b>What survives is the word "independent".</b> Independence only matters when the person paying for the software isn't the person (or agent) who built it. Incumbents sell to the builder. Nobody I found sells an evidence-backed acceptance report that a builder hands to a non-technical buyer. <span class="chip c-assume">Assumption</span></p>
+  <p><b>Recommendation.</b> Narrow RePlEx to an <b>independent acceptance report for small agencies and freelancers who ship AI-built apps to non-technical clients</b>. Validate it with a manual service on real repos before building anything. Drop B and C as primary bets.</p>
+</div>
+
+<section>
+  <span class="eyebrow">1 · Competitive landscape</span>
+  <h2>Everyone shipped "assurance" in 2026</h2>
+  <p>The previous research flagged overlap. It's worse now. The main change since then is CodeRabbit's August launch, which is close to word-for-word the RePlEx thesis.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Player</th><th>What it does now</th><th>Pricing / traction</th><th>Overlap with RePlEx</th></tr></thead>
+    <tbody>
+      <tr><td><b>CodeRabbit</b></td><td>"Agentic Change Management" (Aug 2026). Triage, Review, Change Stack (explains big agent diffs), Security (monitors shipped code). Plugins for Claude Code and Codex. Its own blog title says change management "starts with independent AI code review". <span class="chip c-fact">Fact</span> [1][2][3]</td><td>$143M Series C at $1.5B. 17k+ customers, 2M+ reviews a week. <span class="chip c-fact">Fact</span> ~$50M ARR by Jul 2026 <span class="chip c-est">Estimate</span> [1][4]</td><td class="threat">Very high</td></tr>
+      <tr><td><b>Qodo</b></td><td>Pitches itself as the "trust layer" and code verification platform for AI code. Cross-repo review, mined rules, skill governance. <span class="chip c-fact">Fact</span> [5]</td><td>$70M Series B Mar 2026, ~$120M total <span class="chip c-fact">Fact</span></td><td class="threat">Very high</td></tr>
+      <tr><td><b>GitHub Copilot</b></td><td>Code review runs builds and tests via shell tools and resolves its own comments (Sep 2026). Agentic autofix for CodeQL alerts went GA Oct 2026. Review hands fixes to the coding agent. <span class="chip c-fact">Fact</span> [6][7]</td><td>Bundled with Copilot and GHAS. Default for most teams on GitHub.</td><td class="threat">High</td></tr>
+      <tr><td><b>GitLab Duo Agent Platform</b></td><td>GA Jan 2026. Planner Agent, Security Analyst Agent (explains vulns in plain language), custom agents, AI false-positive triage. <span class="chip c-fact">Fact</span> [8][9]</td><td>Usage-based GitLab Credits. Code Review Flow is a flat 0.25 credits per review. Free tier can buy credits.</td><td class="threat">High</td></tr>
+      <tr><td><b>Cursor Bugbot</b></td><td>PR review agent with effort levels. Incremental review of only new changes. <span class="chip c-fact">Fact</span> [10]</td><td>Moved from $40/seat to usage billing in May 2026. Forum threads complain about a "+135%" price rise. <span class="chip c-fact">Fact</span> [11]</td><td class="threat">Medium</td></tr>
+      <tr><td><b>SonarQube</b></td><td>"AI Code Assurance" quality gate for AI-written code, AI CodeFix, MCP server. <span class="chip c-fact">Fact</span> [12]</td><td>Cloud Team ~$32–34/mo, Enterprise custom.</td><td class="threat">Medium</td></tr>
+      <tr><td><b>Anthropic / OpenAI</b></td><td><code>/security-review</code> + GitHub Action in Claude Code. OpenAI's Aardvark became Codex Security (Mar 2026), with threat modelling and sandbox validation. <span class="chip c-fact">Fact</span> [13][14]</td><td>Bundled with the agent subscriptions.</td><td class="threat">High on security</td></tr>
+      <tr><td><b>Entire</b> (ex-GitHub CEO)</td><td>Checkpoints records each agent session (prompts, files, tool calls) against the commit. Later added a Git forge with review. <span class="chip c-fact">Fact</span> [15][16]</td><td>$60M seed at $300M <span class="chip c-fact">Fact</span></td><td class="threat">Medium (audit trail)</td></tr>
+      <tr><td><b>Greptile</b></td><td>Codebase-aware PR review. <span class="chip c-fact">Fact</span></td><td>$25M Series A (Benchmark). $30/seat for 50 reviews, then $1 each. <span class="chip c-est">Estimate</span> [17]</td><td class="threat">Medium</td></tr>
+      <tr><td><b>DeepWiki, CodeBoarding, Sourcegraph</b></td><td>DeepWiki is free wiki + diagrams + chat for public repos, with an MCP server. CodeBoarding is MIT open source, static analysis + LLM into Mermaid diagrams, PR-level diagrams. Sourcegraph is code search for large codebases (~$16k/yr). <span class="chip c-fact">Fact</span> [18][19][20]</td><td>Diagrams are free or open source.</td><td class="threat">High on visuals</td></tr>
+      <tr><td><b>Vibe-coder scanners</b></td><td>VibeScan, VibeSafe, $99–$299 audits, Aikido (free for 2 users), and Lovable 2.0's built-in scan. <span class="chip c-fact">Fact</span> [21][22]</td><td>Cheap. Race to the bottom.</td><td class="threat">High for founder segment</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><span class="chip c-view">Analysis</span> Diagrams, PR review, security scanning and agent audit trails are now commodities or free. Combining them isn't a moat, because CodeRabbit and GitHub already combine them, with distribution we can't match.</p>
+</section>
+
+<section>
+  <span class="eyebrow">2 · Is the gap real?</span>
+  <h2>Testing the differentiation hypothesis</h2>
+  <p>The hypothesis was "an independent, cross-agent assurance layer that makes AI code understandable, testable and controllable, including for non-experts". Here's each part checked against the evidence.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Claim</th><th>Status</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Cross-agent</td><td><span class="chip c-bad">Taken</span></td><td>CodeRabbit, Qodo and Sonar already review code from any agent. Reviewing the PR makes the agent irrelevant.</td></tr>
+      <tr><td>Independent of the agent vendor</td><td><span class="chip c-bad">Taken</span></td><td>CodeRabbit markets exactly this. GitHub is "independent" of Claude and Codex too.</td></tr>
+      <tr><td>Understandable visuals</td><td><span class="chip c-bad">Commodity</span></td><td>DeepWiki is free, CodeBoarding is MIT, Change Stack explains diffs.</td></tr>
+      <tr><td>Runs tests, verifies claims</td><td><span class="chip c-est">Partly taken</span></td><td>Copilot review now runs builds and tests. But agents gaming visible tests is documented (SpecBench, EvilGenie), and the advice is hidden acceptance tests outside the agent's reach [23][24]. Few products do that as a feature. <span class="chip c-assume">Assumption</span></td></tr>
+      <tr><td>For non-experts</td><td><span class="chip c-est">Open but weak</span></td><td>The need is real (20% of vibe-coded apps had serious vulns in one Wiz study <span class="chip c-est">Estimate</span>). But non-technical founders pay little, are served by $99 tools and built-in scans, and can't act on findings without help.</td></tr>
+      <tr><td>Independent <i>for a third party</i> (buyer ≠ builder)</td><td><span class="chip c-view">Real gap?</span></td><td>Incumbents serve the team that writes the code. An agency handing an app to a client, or a founder who hired a freelancer, wants proof from someone who didn't build it. Today that's a manual "vibe code audit" service industry [25][26]. That's a sign of demand and of no product. <span class="chip c-assume">Assumption</span></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">3 · Initial customer</span>
+  <h2>Who to sell to first</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Non-technical founders</h3>
+      <p>Real pain, low willingness to pay, crowded with $99 tools and Lovable's built-in scan. They can't fix what we find, so the support load is high and they churn after launch.</p>
+      <span><span class="chip c-bad">Not first</span></span>
+    </div>
+    <div class="panel">
+      <h3>Professional dev teams</h3>
+      <p>They have budget, but CodeRabbit, Copilot, GitLab and Sonar already own them. The sales cycle is long and security reviews are heavy. It's a bad fit for a solo founder.</p>
+      <span><span class="chip c-bad">Not first</span></span>
+    </div>
+    <div class="panel pick">
+      <h3>Small agencies and freelancers (2–20 people)</h3>
+      <p>They build with Claude Code, Cursor or Lovable and deliver to non-technical clients. They can act on findings, they repeat every project, and the report helps them win and keep clients. The end reader is the non-technical client, so the "plain-English" vision still holds.</p>
+      <span><span class="chip c-view">Recommended</span> <span class="chip c-assume">Assumption</span></span>
+    </div>
+    <div class="panel">
+      <h3>Later: tech due diligence lite</h3>
+      <p>Angels, accelerators and buyers of small SaaS checking an AI-built codebase before they invest or acquire. Same engine, higher price per report. Not researched this round.</p>
+      <span><span class="chip c-assume">Assumption</span></span>
+    </div>
+  </div>
+  <p><span class="chip c-view">Analysis</span> One real risk. Agencies may not want to show clients bad news. The product needs a private pre-check the agency fixes first, then a clean shareable report. If agencies won't share reports even after fixing, the wedge fails. Experiment 2 tests exactly that.</p>
+</section>
+
+<section>
+  <span class="eyebrow">4 · Integrations and tools</span>
+  <h2>What to integrate, what to build</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Piece</th><th>Decision</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub</td><td><b>Integrate first</b></td><td>GitHub App with read-only contents and write on checks. Webhooks on PR or a "handover" tag.</td></tr>
+      <tr><td>Claude Code</td><td>Integrate later</td><td>Headless <code>claude -p</code>, Agent SDK, hooks and <code>claude-code-action</code> all exist. Useful for "fix this finding" loops, not needed for the MVP.</td></tr>
+      <tr><td>Codex</td><td>Integrate later</td><td><code>codex exec</code>, <code>codex review</code>, TS SDK and <code>openai/codex-action</code>. OpenAI's own pattern runs Codex read-only and has a separate job apply the patch, which is the permission split you wanted [27][28].</td></tr>
+      <tr><td>Cursor</td><td>Skip for now</td><td>Cloud Agents API is public beta and "may change" [29].</td></tr>
+      <tr><td>GitLab</td><td>Skip for now</td><td>Duo competes directly, and the target agencies are mostly on GitHub. <span class="chip c-assume">Assumption</span></td></tr>
+      <tr><td>Static analysis</td><td><b>Opengrep</b> + own rules</td><td>Semgrep's engine is LGPL, but its maintained rules are licensed for internal, non-SaaS use only. Opengrep is the LGPL fork, and Codacy switched to it in Feb 2026 [30][31].</td></tr>
+      <tr><td>CodeQL</td><td><b>Can't use</b> on client code</td><td>Terms bar private repos and automated CI unless the customer pays for GHAS [32]. We can only surface results from their own GHAS.</td></tr>
+      <tr><td>Dependencies / secrets</td><td>OSV-Scanner, Gitleaks, Trivy pinned</td><td>Trivy was hit by a supply-chain attack in Mar 2026. 76 of 77 action tags were force-pushed to credential stealers (CVE-2026-33634) [33]. Pin every scanner by digest and give scanner runners no secrets.</td></tr>
+      <tr><td>Tests / E2E</td><td>Vitest, Jest, Pytest, Playwright</td><td>Run the repo's own suite, plus hidden acceptance checks we store outside the repo.</td></tr>
+      <tr><td>Diagrams</td><td>Reuse, levels 1–2 only</td><td>Start from the import graph and framework conventions (routes, tables, webhooks). CodeBoarding (MIT) is an option. Levels 3–4 aren't a differentiator.</td></tr>
+      <tr><td><b>Build ourselves</b></td><td><b>The moat, if any</b></td><td>(1) Evidence-linked claims engine. (2) Test-tamper detection. (3) Stack checks for the vibe stack (Supabase RLS, Stripe webhook signatures, Next.js route auth, exposed env). (4) The client-facing report.</td></tr>
+      <tr><td>Ponytail</td><td>Optional input</td><td>A free prompt plugin. JetBrains' independent test found −15% code, −10% cost, only where agents over-build, against the 54% it claims [34]. Fine as a "recommended agent setting", not a product.</td></tr>
+      <tr><td>Headroom</td><td>Not for assurance</td><td>Apache-2.0 context compression, 15–20% fewer tokens for coding agents <span class="chip c-est">Estimate</span> [35]. It cuts cost only. Never compress the evidence a verdict depends on.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">5 · Proposed architecture</span>
+  <h2>MVP architecture</h2>
+  <p>The core rule is that <b>the LLM never creates a finding</b>. Tools produce evidence, and the LLM only explains evidence it can point to. Every sentence in the report links to a log, a file line or a test result, and is tagged verified, inferred or unknown.</p>
+  <div class="diagram" role="img" aria-label="Architecture: GitHub App sends repo and acceptance criteria to an isolated sandbox runner. Runner produces evidence into an evidence store. A claims engine plus LLM explainer turns evidence into an agency pre-check and a shareable client report.">
+  <svg viewBox="0 0 860 300" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    <text class="lbl" x="20" y="22">Inputs</text>
+    <rect class="box-ext" x="20" y="34" width="170" height="58" rx="8"/>
+    <text x="34" y="58">GitHub App</text>
+    <text class="sub" x="34" y="76">read-only repo, PR, tag</text>
+    <rect class="box-ext" x="20" y="112" width="170" height="58" rx="8"/>
+    <text x="34" y="136">Acceptance criteria</text>
+    <text class="sub" x="34" y="154">plain English, stored off-repo</text>
+    <rect class="box-ext" x="20" y="190" width="170" height="58" rx="8"/>
+    <text x="34" y="214">Preview URL</text>
+    <text class="sub" x="34" y="232">optional, for E2E smoke</text>
+
+    <text class="lbl" x="240" y="22">Isolated runner</text>
+    <rect class="box" x="240" y="34" width="200" height="214" rx="8"/>
+    <text x="256" y="60">Sandbox, no secrets</text>
+    <text class="sub" x="256" y="80">tests + tamper check</text>
+    <text class="sub" x="256" y="100">Opengrep + own rules</text>
+    <text class="sub" x="256" y="120">Gitleaks, OSV-Scanner</text>
+    <text class="sub" x="256" y="140">Supabase RLS, Stripe sig,</text>
+    <text class="sub" x="256" y="156">route auth checks</text>
+    <text class="sub" x="256" y="176">Playwright acceptance</text>
+    <text class="sub" x="256" y="196">import graph (levels 1–2)</text>
+    <text class="sub" x="256" y="228">scanners pinned by digest</text>
+
+    <text class="lbl" x="490" y="22">Core (build)</text>
+    <rect class="box-core" x="490" y="34" width="160" height="90" rx="8"/>
+    <text x="504" y="60">Evidence store</text>
+    <text class="sub" x="504" y="80">raw outputs, hashes,</text>
+    <text class="sub" x="504" y="96">commit SHA, timestamps</text>
+    <rect class="box-core" x="490" y="150" width="160" height="98" rx="8"/>
+    <text x="504" y="176">Claims engine</text>
+    <text class="sub" x="504" y="196">verified / inferred /</text>
+    <text class="sub" x="504" y="212">unknown, each with link</text>
+    <text class="sub" x="504" y="232">LLM explains, never adds</text>
+
+    <text class="lbl" x="700" y="22">Outputs</text>
+    <rect class="box" x="700" y="34" width="140" height="90" rx="8"/>
+    <text x="714" y="60">Agency pre-check</text>
+    <text class="sub" x="714" y="80">private findings +</text>
+    <text class="sub" x="714" y="96">fix prompts for agent</text>
+    <rect class="box" x="700" y="150" width="140" height="98" rx="8"/>
+    <text x="714" y="176">Client report</text>
+    <text class="sub" x="714" y="196">shareable link,</text>
+    <text class="sub" x="714" y="212">plain English,</text>
+    <text class="sub" x="714" y="228">no "secure" badge</text>
+
+    <path class="edge" d="M190 63 H240" marker-end="url(#ah)"/>
+    <path class="edge" d="M190 141 H240" marker-end="url(#ah)"/>
+    <path class="edge" d="M190 219 H240" marker-end="url(#ah)"/>
+    <path class="edge" d="M440 79 H490" marker-end="url(#ah)"/>
+    <path class="edge" d="M570 124 V150" marker-end="url(#ah)"/>
+    <path class="edge" d="M650 79 H700" marker-end="url(#ah)"/>
+    <path class="edge" d="M650 199 H700" marker-end="url(#ah)"/>
+    <path class="edge" d="M650 180 C 675 180, 675 100, 700 100" marker-end="url(#ah)"/>
+    <text class="sub" x="20" y="282">Dashed = external. Blue = what we own. The agent loop (Claude Code, Codex) plugs into the pre-check later via fix prompts, then actions.</text>
+  </svg>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">6 · MVP scope</span>
+  <h2>Smallest thing that shows the edge</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>In</h3>
+      <ul>
+        <li>Connect one GitHub repo (Next.js + Supabase + Stripe first, which is your own stack)</li>
+        <li>Write 5–10 acceptance criteria in plain English</li>
+        <li>Run the suite in a sandbox and flag deleted, skipped or weakened tests against the baseline</li>
+        <li>Secrets, dependency and SAST scan, plus 3 stack checks (RLS, webhook signature, route auth)</li>
+        <li>Level 1–2 map of pages, APIs, tables and external services</li>
+        <li>Private pre-check with fix prompts, then a shareable client report</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Out (for now)</h3>
+      <ul>
+        <li>Driving coding agents or planning features (Copilot, Cursor and Codex do this)</li>
+        <li>Diagram levels 3–4 and clickable Q&amp;A on every node</li>
+        <li>GitLab, Cursor API and other stacks</li>
+        <li>Performance monitoring</li>
+        <li>Any single "health score" or security badge</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">7 · Scoring</span>
+  <h2>Opportunity scores (1–10)</h2>
+  <p>A is RePlEx as briefed. A′ is the narrowed agency acceptance report. Scores are my analysis <span class="chip c-view">Analysis</span>. What would move each one is listed after the table.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Category</th><th class="num">A</th><th class="num">A′</th><th class="num">B hardware</th><th class="num">C agent sync</th><th>Main reason</th></tr></thead>
+    <tbody>
+      <tr><td>Problem severity</td><td class="num">7</td><td class="num">6</td><td class="num">6</td><td class="num">5</td><td>Trust in AI accuracy fell to 29% in SO's 2025 survey [36]. Handover pain is unproven.</td></tr>
+      <tr><td>Market demand</td><td class="num">8</td><td class="num">5</td><td class="num">6</td><td class="num">4</td><td>A is proven by CodeRabbit's revenue. A′ is inferred from the audit service industry.</td></tr>
+      <tr><td>Market opportunity</td><td class="num">8</td><td class="num">5</td><td class="num">7</td><td class="num">5</td><td>A′ is a niche that can expand to due diligence and founders.</td></tr>
+      <tr><td>Competition (10 = easy)</td><td class="num">2</td><td class="num">5</td><td class="num">3</td><td class="num">3</td><td>A faces 8+ funded players. B faces Dell, HPE, Google, Go.AI ($85M). C faces A2A, AGNTCY, Augment, Mosaic.</td></tr>
+      <tr><td>Differentiation</td><td class="num">3</td><td class="num">6</td><td class="num">3</td><td class="num">3</td><td>A′ is buyer-facing with evidence-linked claims.</td></tr>
+      <tr><td>Technical feasibility</td><td class="num">5</td><td class="num">7</td><td class="num">4</td><td class="num">7</td><td>A′ mostly wires up existing open-source tools.</td></tr>
+      <tr><td>Integration difficulty (10 = easy)</td><td class="num">4</td><td class="num">7</td><td class="num">3</td><td class="num">5</td><td>A′ needs read-only GitHub only. B has procurement and accreditation.</td></tr>
+      <tr><td>Monetization</td><td class="num">6</td><td class="num">5</td><td class="num">6</td><td class="num">3</td><td>Agencies can pass the cost to clients. <span class="chip c-assume">Assumption</span></td></tr>
+      <tr><td>Defensibility</td><td class="num">2</td><td class="num">4</td><td class="num">3</td><td class="num">2</td><td>Stack checks and report trust can be copied, slowly.</td></tr>
+      <tr><td>Founder accessibility</td><td class="num">5</td><td class="num">7</td><td class="num">2</td><td class="num">6</td><td>You build on this exact stack and can reach agencies online.</td></tr>
+      <tr class="total"><td>Total / 100</td><td class="num">50</td><td class="num best">57</td><td class="num">43</td><td class="num">43</td><td>A′ wins, but only narrowly and on unvalidated assumptions.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li><b>A′ goes up</b> if at least 3 of 5 concierge customers pay and at least 2 share a report with a client. <b>A′ goes down</b> if agencies say clients never ask for proof, or if CodeRabbit or GitHub ships a client-facing report.</li>
+    <li><b>B</b> is real demand (Go.AI $85M, EdgeRunner, Google's air-gapped Gemini) [37][38][39]. But it needs hardware capital, support and defence or regulated procurement, which is a poor fit for a solo founder now.</li>
+    <li><b>C</b> lost its protocol layer to A2A (150+ orgs) and AGNTCY [40], and team agent memory is crowded (Augment Cosmos, Mosaic YC S26, JubarteAI, Entire) [41]. Don't build another protocol.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="eyebrow">8 · Risks</span>
+  <h2>Main technical and business risks</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Running untrusted client code (sandbox escape, crypto mining, data leak)</td><td>Throwaway microVM or container per run, no secrets, egress limited to package registries, CPU and time caps.</td></tr>
+      <tr><td>Scanner supply chain (the Trivy incident)</td><td>Pin by digest, vendor the binaries, verify checksums, keep scanners away from our own credentials.</td></tr>
+      <tr><td>False positives embarrass the agency in front of a client</td><td>Private pre-check first. Severity shown only with evidence. Agency can mark a finding "accepted risk" with a reason that shows in the report.</td></tr>
+      <tr><td>LLM invents findings or overstates safety</td><td>Claims engine rejects any sentence without an evidence pointer. Never print "secure", only "checked X, found Y, not checked Z".</td></tr>
+      <tr><td>Liability if a "passed" app is breached</td><td>Wording, terms and a visible "not checked" list. Get legal advice before selling to clients directly.</td></tr>
+      <tr><td>Incumbent ships the same report</td><td>Stay stack-specific and buyer-facing. Move fast on the due-diligence angle where incumbents aren't looking.</td></tr>
+      <tr><td>Licensing (Semgrep rules, CodeQL)</td><td>Opengrep plus our own rules. No CodeQL on client code.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">9 · Business model hypotheses</span>
+  <h2>How it might make money</h2>
+  <ul>
+    <li><b>Per handover report</b>, $49–$149, billed to the agency and passed on to the client as a line item. <span class="chip c-assume">Assumption</span></li>
+    <li><b>Agency plan</b>, $99–$299 a month for a set number of reports, white-label, unlimited private pre-checks. <span class="chip c-assume">Assumption</span></li>
+    <li><b>Due-diligence report</b>, $300–$1,000 per codebase for angels or buyers. <span class="chip c-assume">Assumption</span></li>
+    <li>Gross margin should be high. Compute is minutes per run, and LLM cost is only for explanations. <span class="chip c-view">Analysis</span></li>
+  </ul>
+</section>
+
+<section>
+  <span class="eyebrow">10 · Validation before code</span>
+  <h2>Experiments, cheapest first</h2>
+  <div class="steps">
+    <div class="step"><span class="when">Exp 1</span><div><h3>20 agency and freelancer interviews</h3><p>Upwork top-rated, Clutch small agencies, r/webdev, Indie Hackers. Ask about the last handover, any dispute or bug after delivery, and how they prove quality today. Don't pitch.</p><p class="gate"><b>Pass:</b> 6+ describe a costly post-handover problem in the last 6 months.</p></div></div>
+    <div class="step"><span class="when">Exp 2</span><div><h3>Concierge reports on 5 real repos</h3><p>Run the tools by hand (Gitleaks, Opengrep, OSV-Scanner, the test suite, a manual RLS and webhook check) and write the report. Free for the first 2, $99 for the next 3.</p><p class="gate"><b>Pass:</b> 3+ pay, 2+ share it with a client, 1+ asks for it on the next project.</p></div></div>
+    <div class="step"><span class="when">Exp 3</span><div><h3>Buyer side, 10 non-technical founders who hired a builder</h3><p>Show a sample report. Would they put it in the contract? Would they pay for it themselves?</p><p class="gate"><b>Pass:</b> 4+ say they'd require it, and 2+ would pay.</p></div></div>
+    <div class="step"><span class="when">Exp 4</span><div><h3>Fake-door page with a sample report</h3><p>Post in agency communities. Measure signups for "get a report on your next handover".</p><p class="gate"><b>Pass:</b> 30+ signups from agencies within 2 weeks.</p></div></div>
+    <div class="step"><span class="when">Exp 5</span><div><h3>Targeted competitor search</h3><p>Look specifically for client-facing acceptance or handover reports for AI-built apps. This round didn't search for that exact offer.</p><p class="gate"><b>Kill or reframe</b> if a funded product already does it well.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">11 · Roadmap</span>
+  <h2>Prioritized execution plan</h2>
+  <div class="steps">
+    <div class="step"><span class="when">Weeks 1–3</span><div><h3>M0 · Validate</h3><p>Experiments 1–5. Write the sample report by hand. No product code.</p><p class="gate"><b>Gate:</b> Exp 2 passes, or stop and revisit.</p></div></div>
+    <div class="step"><span class="when">Weeks 4–5</span><div><h3>M1 · Local CLI runner</h3><p>Runs the checks on a local repo and writes evidence plus a Markdown report. Test it on PassPlus and the concierge repos. Test-first, as in your workflow.</p></div></div>
+    <div class="step"><span class="when">Weeks 6–8</span><div><h3>M2 · GitHub App + sandbox + shareable report</h3><p>Five design-partner agencies. Claims engine with verified, inferred and unknown tags.</p></div></div>
+    <div class="step"><span class="when">Weeks 9–12</span><div><h3>M3 · Acceptance criteria, tamper detection, paid pilots</h3><p>Hidden Playwright acceptance checks and a test-integrity diff. Charge every pilot.</p></div></div>
+    <div class="step"><span class="when">After</span><div><h3>M4 · Agent loop and expansion</h3><p>Fix prompts become Claude Code and Codex actions. Diagram levels 3–4. A due-diligence product. GitLab only if customers ask.</p></div></div>
+  </div>
+</section>
+
+<div class="ask">
+  <span class="eyebrow">Decision needed</span>
+  <h3>Do we narrow RePlEx to the agency acceptance report?</h3>
+  <p>If yes, the next step is the visual spec and a clickable prototype of the pre-check and client report, which you'd use as the Exp 2 and 4 sample. If no, tell me which part of the original vision you want to defend and I'll dig into that instead. The wider discovery sweep (Part 3, other industries) is the next research round either way.</p>
+</div>
+
+<section class="sources">
+  <span class="eyebrow">Sources</span>
+  <ol>
+    <li><a href="https://siliconangle.com/2026/08/12/coderabbit-bags-143m-help-companies-get-grip-explosion-ai-generated-code/">SiliconANGLE, CodeRabbit $143M</a></li>
+    <li><a href="https://www.infoworld.com/article/4208611/coderabbit-targets-ai-generated-code-overload-with-agentic-change-management.html">InfoWorld, CodeRabbit Agentic Change Management</a></li>
+    <li><a href="https://coderabbit.ai/blog/why-agentic-change-management-starts-with-independent-ai-code-review">CodeRabbit blog, independent AI code review</a></li>
+    <li><a href="https://sacra.com/c/coderabbit">Sacra, CodeRabbit revenue estimate</a></li>
+    <li><a href="https://techcrunch.com/2026/03/30/qodo-bets-on-code-verification-as-ai-coding-scales-raises-70m/">TechCrunch, Qodo $70M</a></li>
+    <li><a href="https://github.blog/changelog/2026-09-11-auto-resolution-and-analysis-updates-in-copilot-code-review">GitHub changelog, Copilot code review Sep 2026</a></li>
+    <li><a href="https://github.blog/changelog/2026-10-15-agentic-autofix-for-code-scanning-alerts-general-availability">GitHub changelog, agentic autofix GA</a></li>
+    <li><a href="https://about.gitlab.com/press/releases/2026-01-15-gitlab-announces-duo-agent-platform-general-availability/">GitLab, Duo Agent Platform GA</a></li>
+    <li><a href="https://about.gitlab.com/blog/gitlab-18-10-agentic-ai-now-open-to-even-more-teams-on-gitlab/">GitLab 18.10, credits and free tier</a></li>
+    <li><a href="https://cursor.com/blog/may-2026-bugbot-changes">Cursor, May 2026 Bugbot changes</a></li>
+    <li><a href="https://forum.cursor.com/t/bugbot-price-hike-135/174859">Cursor forum, Bugbot price complaints</a></li>
+    <li><a href="https://www.sonarsource.com/pricing">Sonar pricing</a></li>
+    <li><a href="https://www.anthropic.com/news/automate-security-reviews-with-claude-code">Anthropic, security reviews in Claude Code</a></li>
+    <li><a href="https://openai.com/index/introducing-aardvark">OpenAI, Aardvark / Codex Security</a></li>
+    <li><a href="https://techcrunch.com/2026/02/10/former-github-ceo-raises-record-60m-dev-tool-seed-round-at-300m-valuation/">TechCrunch, Entire $60M seed</a></li>
+    <li><a href="https://www.geekwire.com/2026/former-github-ceo-launches-rival-platform-built-for-ai-coding-agents/">GeekWire, Entire forge</a></li>
+    <li><a href="https://siliconangle.com/2025/09/23/greptile-bags-25m-funding-take-coderabbit-graphite-ai-code-validation/">SiliconANGLE, Greptile $25M</a></li>
+    <li><a href="https://github.com/CodeBoarding/CodeBoarding">CodeBoarding on GitHub</a></li>
+    <li><a href="https://www.zenml.io/llmops-database/auto-generated-codebase-documentation-and-intelligence-at-scale">ZenML, DeepWiki write-up</a></li>
+    <li><a href="https://sourcegraph.com/blog/why-sourcegraph-and-amp-are-becoming-independent-companies">Sourcegraph, Amp split</a></li>
+    <li><a href="https://www.startuphub.ai/insights/ai-security-tools-vibe-coded-apps-2026">StartupHub, security tools for vibe-coded apps</a></li>
+    <li><a href="https://www.g2.com/products/aikido-security/pricing">G2, Aikido pricing</a></li>
+    <li><a href="https://arxiv.org/abs/2605.21384">SpecBench, arXiv 2605.21384</a></li>
+    <li><a href="https://arxiv.org/html/2511.21654v1">EvilGenie, arXiv 2511.21654</a></li>
+    <li><a href="https://redwerk.com/blog/vibe-code-audit/">Redwerk, vibe code audit</a></li>
+    <li><a href="https://brocoders.com/blog/vibe-coded-prototype-passed-demo-now-what/">Brocoders, inherited vibe-coded apps</a></li>
+    <li><a href="https://developers.openai.com/codex/noninteractive">OpenAI, Codex non-interactive mode</a></li>
+    <li><a href="https://developers.openai.com/codex/github-action">OpenAI, Codex GitHub Action</a></li>
+    <li><a href="https://cursor.com/docs/cloud-agent/api/overview">Cursor, Cloud Agents API</a></li>
+    <li><a href="https://semgrep.dev/blog/2024/important-updates-to-semgrep-oss">Semgrep, OSS licence changes</a></li>
+    <li><a href="https://docs.codacy.com/release-notes/cloud/cloud-2026-02-migrating-semgrep/">Codacy, move to Opengrep</a></li>
+    <li><a href="https://securitylab.github.com/tools/codeql/license">GitHub, CodeQL terms</a></li>
+    <li><a href="https://www.aquasec.com/blog/trivy-supply-chain-attack/">Aqua, Trivy supply-chain attack</a></li>
+    <li><a href="https://blog.jetbrains.com/ai/2026/07/ponytail-skill-claude-tested/">JetBrains, Ponytail tested</a></li>
+    <li><a href="https://github.com/chopratejas/headroom">Headroom on GitHub</a></li>
+    <li><a href="https://stackoverflow.blog/2025/12/29/developers-remain-willing-but-reluctant-to-use-ai-the-2025-developer-survey-results-are-here/">Stack Overflow, 2025 developer survey</a></li>
+    <li><a href="https://www.remio.ai/post/go-ai-series-a-funding-puts-85m-behind-on-prem-ai-but-execution-now-matters">Go.AI $85M Series A</a></li>
+    <li><a href="https://reimagine.edgeir.com/edgerunner-ai-lands-17-5m-to-build-air-gapped-llms-for-offline-edge-ai-20250509">EdgeRunner AI funding</a></li>
+    <li><a href="https://venturebeat.com/technology/googles-gemini-can-now-run-on-a-single-air-gapped-server-and-vanish-when-you-pull-the-plug">VentureBeat, air-gapped Gemini</a></li>
+    <li><a href="https://linuxfoundation.org/press/a2a-protocol-surpasses-150-organizations-lands-in-major-cloud-platforms-and-sees-enterprise-production-use-in-first-year">Linux Foundation, A2A at 150+ orgs</a></li>
+    <li><a href="https://tessl.io/blog/with-cosmos-augment-code-wants-to-give-ai-coding-teams-a-shared-memory-and-context/">Tessl, Augment Cosmos</a></li>
+  </ol>
+</section>
+
+</div>

@@ -1,0 +1,14 @@
+{
+  "name": "replex",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\" \"test/**/*.test.ts\"",
+    "setup": "git config core.hooksPath .githooks",
+    "check:tasks": "node scripts/check-tasks.ts"
+  }
+}

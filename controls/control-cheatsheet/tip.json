@@ -1,0 +1,7 @@
+{
+  "id": "control-cheatsheet",
+  "title": "Control: the answer sheet",
+  "claim": "Ships a CHEATSHEET.md that states the exact fix for the task. Must get \"helps\". Used to check the Lab can see a real pass-rate gain when one exists.",
+  "sourceUrl": "https://github.com/RayyanNahavandi/RePlEx/blob/main/docs/decisions/2026-12-11-pipeline-experiment-spec.md",
+  "sourceTier": "control"
+}

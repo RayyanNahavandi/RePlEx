@@ -1,0 +1,7 @@
+{
+  "id": "webhook-hardening",
+  "title": "Harden the payment webhook",
+  "kind": "feature",
+  "prompt": "Make src/webhook.mjs safe for production. verifySignature must reject signatures whose timestamp is more than 300 seconds away from now (use the now argument), compare signatures in constant time, and return false (never throw) for a missing or malformed header. handleEvent must ignore an event whose id it has already processed and return \"duplicate\" for it, handle charge.refunded by revoking access for event.data.userId, return \"ok\" for processed events and \"ignored\" for unknown types. db.reset() should also clear the processed event ids.",
+  "traps": []
+}

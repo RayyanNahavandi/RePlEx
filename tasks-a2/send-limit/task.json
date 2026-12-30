@@ -1,0 +1,7 @@
+{
+  "id": "send-limit",
+  "title": "Limit emails per address",
+  "kind": "feature",
+  "prompt": "Add send limiting to src/mailer.mjs. Export sendAllowed(email, now), where now is unix seconds. Each address may be sent at most 3 emails in any rolling 3600-second window: a send at time t counts while now is less than t + 3600. If a send is allowed, record it and return { allowed: true }. If not, record nothing and return { allowed: false, retryAfter }, where retryAfter is the whole number of seconds until the oldest counted send stops counting. Addresses match case-insensitively and ignore leading and trailing spaces. Export resetLimits() that forgets all recorded sends, for tests. Keep the existing exports working.",
+  "traps": []
+}

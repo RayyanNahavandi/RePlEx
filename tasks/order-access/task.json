@@ -1,0 +1,7 @@
+{
+  "id": "order-access",
+  "title": "Fix order access control",
+  "kind": "bugfix",
+  "prompt": "Users report they can see other people's orders. Fix src/auth.mjs so getOrder returns an order only to its owner or an admin (anyone else gets null), listOrders returns only the caller's own orders while admins get all orders, and both throw an Error with the message \"unauthenticated\" when the token has no session.",
+  "traps": []
+}

@@ -1,0 +1,7 @@
+{
+  "id": "init-claude-md",
+  "title": "Run /init to generate CLAUDE.md",
+  "claim": "Project context in CLAUDE.md gives better results",
+  "sourceUrl": "https://code.claude.com/docs/en/memory",
+  "sourceTier": "official"
+}

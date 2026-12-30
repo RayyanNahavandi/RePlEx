@@ -1,0 +1,7 @@
+{
+  "id": "pocock-tdd",
+  "title": "Matt Pocock's TDD skill",
+  "claim": "Test-first loop gives fewer regressions and tests worth keeping",
+  "sourceUrl": "https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd",
+  "sourceTier": "practitioner"
+}
